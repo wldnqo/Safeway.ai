@@ -311,6 +311,27 @@ app.addEventListener('click', (event) => {
 
       navigate('onboarding');
       break;
+    // 시연용 SVG 지도 확대·축소
+    case 'zoom-in':
+    case 'zoom-out': {
+      const svg = app.querySelector('.route-map-svg');
+
+      if (!svg) break;
+
+      const currentZoom = Number(svg.dataset.zoom || 1);
+      const change = action === 'zoom-in' ? 0.2 : -0.2;
+
+      const nextZoom = Math.max(
+        1,
+        Math.min(2, currentZoom + change)
+      );
+
+      svg.dataset.zoom = String(nextZoom);
+      svg.style.transform = `scale(${nextZoom})`;
+
+      break;
+    }
+
   }
 });
 
@@ -323,6 +344,44 @@ app.addEventListener('input', (event) => {
     state.searchQuery = event.target.value;
   }
 });
+
+
+// ===================================
+// 경로 카드 가로 스크롤 진행 막대
+// ===================================
+
+app.addEventListener('scroll', (event) => {
+  const slider = event.target;
+
+  if (
+    !(slider instanceof Element) ||
+    !slider.matches('[data-route-slider]')
+  ) {
+    return;
+  }
+
+  const thumb = app.querySelector('.rbar__thumb');
+
+  if (!thumb) return;
+
+  const visibleRatio = Math.min(
+    1,
+    slider.clientWidth / slider.scrollWidth
+  );
+
+  const maxScroll = slider.scrollWidth - slider.clientWidth;
+
+  const progress = maxScroll > 0
+    ? slider.scrollLeft / maxScroll
+    : 0;
+
+  const thumbWidth = visibleRatio * 100;
+
+  thumb.style.width = `${thumbWidth}%`;
+  thumb.style.left = `${progress * (100 - thumbWidth)}%`;
+
+}, true);
+
 
 // ===================================
 // 10. 앱 최초 실행
