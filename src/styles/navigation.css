@@ -2,7 +2,7 @@
 .turn {
   height: 96px; border-radius: var(--r-xl); background: var(--green-600); color: #fff;
   display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-5);
-  box-shadow: var(--shadow-cta); flex: none;
+  box-shadow: none; flex: none;
 }
 .turn__icon { width: 56px; height: 56px; border-radius: var(--r-lg); background: rgba(255,255,255,.16);
               display: grid; place-items: center; }
