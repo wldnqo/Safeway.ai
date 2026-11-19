@@ -1,57 +1,193 @@
-/* 전체 기본 설정 */
-* {
-  box-sizing: border-box;
+/* =========================================================
+   AI 안심 귀가 — Design Tokens & Components
+   ---------------------------------------------------------
+   1. 토큰 (색상 · 타이포 · 간격 · 반경 · 그림자)
+   2. 레이아웃 (화면 · 상단바 · 본문 · 하단 CTA)
+   3. 공통 컴포넌트 (버튼 · 카드 · 배지 · 입력 · 리스트)
+   4. 화면별 스타일 (01 ~ 06)
+   ========================================================= */
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('fonts/PretendardVariable.woff2') format('woff2-variations');
+  font-weight: 45 920;
+  font-display: swap;
 }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background-color: #eaeaea;
+/* ---------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------- */
+:root {
+  /* Brand — Green (기존 #6CBE45 / #3E9B35 / #2E6B23 계열 정리) */
+  --green-50:  #F1F8EC;
+  --green-100: #DFF0D4;
+  --green-200: #C1E5B0;
+  --green-300: #A5DB8A;
+  --green-500: #6CBE45;
+  --green-600: #3E9B35;
+  --green-700: #2E7A27;
+  --green-800: #245E1F;
+
+  /* Warning / Danger (기존 #B4441F 계열) */
+  --warn-50:  #FDF1EC;
+  --warn-100: #FBE2D7;
+  --warn-400: #E8834F;
+  --warn-600: #C2501F;
+  --warn-700: #9A3C17;
+
+  --sos-500: #E03A3A;
+
+  /* Route points */
+  --start-500: #2B6CB0;
+  --end-500:   #E03A3A;
+
+  /* Neutral */
+  --gray-0:   #FFFFFF;
+  --gray-50:  #F6F7F5;
+  --gray-100: #EEF0EC;
+  --gray-200: #E2E5DF;
+  --gray-300: #C9CEC6;
+  --gray-500: #858C84;
+  --gray-700: #4A514A;
+  --gray-900: #1B1F1B;
+
+  /* Semantic */
+  --bg:            var(--gray-50);
+  --surface:       var(--gray-0);
+  --border:        var(--gray-200);
+  --text-strong:   var(--gray-900);
+  --text:          var(--gray-700);
+  --text-muted:    var(--gray-500);
+  --primary:       var(--green-600);
+  --primary-press: var(--green-700);
+  --on-primary:    #FFFFFF;
+
+  /* Typography — 6단계 스케일 (모두 Pretendard) */
+  --font: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --t-display:  800 30px/40px var(--font);
+  --t-title:    700 20px/28px var(--font);
+  --t-headline: 700 17px/24px var(--font);
+  --t-body:     500 16px/24px var(--font);
+  --t-label:    600 14px/20px var(--font);
+  --t-caption:  600 12px/16px var(--font);
+  --tracking-tight: -0.02em;
+
+  /* Spacing — 4pt grid */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+
+  /* Radius */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-full: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(27, 31, 27, .06), 0 1px 3px rgba(27, 31, 27, .05);
+  --shadow-2: 0 4px 12px rgba(27, 31, 27, .08), 0 1px 3px rgba(27, 31, 27, .06);
+  --shadow-cta: 0 6px 16px rgba(62, 155, 53, .28);
+
+  /* Layout constants — 모든 화면 공통 */
+  --screen-w: 402px;
+  --screen-h: 874px;
+  --status-h: 54px;      /* 상태바 */
+  --appbar-h: 56px;      /* 상단바 */
+  --gutter:   20px;      /* 좌우 여백 */
+  --cta-h:    56px;      /* 하단 버튼 높이 */
+  --cta-bottom: 34px;    /* 홈 인디케이터 위 */
 }
 
-/* 앱 화면 */
-#app {
-  width: 100%;
-  max-width: 402px;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  background-color: white;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2;
+        stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i--sm { width: 18px; height: 18px; }
+svg.i--xs { width: 14px; height: 14px; stroke-width: 2.4; }
 
-/* 각 페이지 */
+/* ---------------------------------------------------------
+   2. LAYOUT
+   --------------------------------------------------------- */
 .screen {
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 24px;
+  position: relative;
+  width: var(--screen-w);
+  height: var(--screen-h);
+  overflow: hidden;
+  background: var(--bg);
+  font: var(--t-body);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+.screen--white { background: var(--surface); }
+
+.statusbar {
+  position: absolute; inset: 0 0 auto 0; height: var(--status-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 32px 0 36px;
+  font: 600 16px/1 var(--font); color: var(--text-strong);
+}
+.statusbar__icons { display: flex; gap: 6px; align-items: center; }
+
+.home-indicator {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 134px; height: 5px; border-radius: var(--r-full); background: var(--gray-900);
 }
 
-/* 버튼 */
-.primary-button {
-  width: 100%;
-  padding: 16px;
-  border: none;
-  border-radius: 12px;
-  background-color: #8dc63f;
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
+.appbar {
+  position: absolute; top: var(--status-h); left: 0; right: 0; height: var(--appbar-h);
+  display: flex; align-items: center; gap: var(--s-1);
+  padding: 0 var(--s-3);
+}
+.appbar__title { font: var(--t-title); letter-spacing: var(--tracking-tight); color: var(--text-strong); }
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: var(--r-md);
+  display: grid; place-items: center; color: var(--text-strong);
 }
 
-.secondary-button {
-  padding: 12px;
-  border: 1px solid #dddddd;
-  border-radius: 12px;
-  background-color: white;
-  cursor: pointer;
+/* 본문: 상단바 아래 ~ CTA 위 */
+.body {
+  position: absolute;
+  top: calc(var(--status-h) + var(--appbar-h));
+  bottom: calc(var(--cta-bottom) + var(--cta-h) + var(--s-4));
+  left: var(--gutter); right: var(--gutter);
+  display: flex; flex-direction: column; gap: var(--s-4);
+}
+.body--no-appbar { top: calc(var(--status-h) + var(--s-2)); }
+.body--center { align-items: center; justify-content: center; text-align: center; }
+
+/* 하단 CTA: 6개 화면 모두 같은 위치·크기 */
+.cta {
+  position: absolute;
+  left: var(--gutter); right: var(--gutter);
+  bottom: var(--cta-bottom);
+  height: var(--cta-h);
 }
 
-/* 입력창 */
-input {
-  display: block;
-  width: 100%;
-  padding: 14px;
-  margin: 12px 0 20px;
-  border: 1px solid #dddddd;
-  border-radius: 10px;
+/* ---------------------------------------------------------
+   3. COMPONENTS
+   --------------------------------------------------------- */
+.btn {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+  border-radius: var(--r-lg);
+  font: 700 17px/24px var(--font); letter-spacing: -0.01em;
+}
+.btn--primary   { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-cta); }
+.btn--secondary { background: var(--surface); color: var(--text-strong); border: 1px solid var(--gray-300); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-1);
+}
+
+.badge {
+  display: inline-flex; align-items: center; gap: 2px;
+  height: 22px; padding: 0 8px; border-radius: var(--r-full);
+  font: 700 12px/16px var(--font);
+}
+.badge--safe { background: var(--green-600); color: #fff; }
+.badge--warn { background: var(--warn-100); color: var(--warn-700); }
+
+.section-label {
+  font: var(--t-caption); color: var(--text-muted); letter-spacing: .02em;
+  padding: 0 var(--s-1);
 }

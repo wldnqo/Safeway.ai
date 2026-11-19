@@ -1,38 +1,331 @@
+
 import './style.css';
+
+// ===================================
+// 1. 페이지 불러오기
+// ===================================
 
 import { renderOnboarding } from './pages/Onboarding.js';
 import { renderDestination } from './pages/Destination.js';
+import { renderLoading } from './pages/Loading.js';
+import { renderRouteResult } from './pages/RouteResult.js';
+import { renderNavigation } from './pages/Navigation.js';
+import { renderArrival } from './pages/Arrival.js';
 
 const app = document.querySelector('#app');
 
-// 현재 보여줄 화면
-let currentPage = 'onboarding';
+// ===================================
+// 2. 앱 전체에서 공유할 데이터
+// ===================================
 
-// 화면 렌더링
+const state = {
+  // 현재 화면
+  screen: 'onboarding',
+
+  // 출발지
+  startLocation: {
+    name: '현재 위치',
+    lat: null,
+    lng: null
+  },
+
+  // 목적지
+  destination: null,
+
+  // 장소 검색
+  searchQuery: '',
+  destinationTab: 'search',
+
+  // AI 경로 추천 결과
+  routes: [],
+
+  // 선택한 경로
+  selectedRouteId: null,
+
+  // 길 안내 설정
+  soundEnabled: true,
+  warningVisible: true,
+
+  // 비동기 요청 구분
+  requestId: 0
+};
+
+// ===================================
+// 3. 페이지 등록
+// ===================================
+
+const pages = {
+  onboarding: renderOnboarding,
+  destination: renderDestination,
+  loading: renderLoading,
+  routeResult: renderRouteResult,
+  navigation: renderNavigation,
+  arrival: renderArrival
+};
+
+// ===================================
+// 4. 화면 출력
+// ===================================
+
 function render() {
-  if (currentPage === 'onboarding') {
-    app.innerHTML = renderOnboarding();
+  const page = pages[state.screen];
+
+  if (!page) {
+    console.error('존재하지 않는 화면:', state.screen);
+    return;
   }
 
-  if (currentPage === 'destination') {
-    app.innerHTML = renderDestination();
+  app.innerHTML = page(state);
+}
+
+// ===================================
+// 5. 화면 이동
+// ===================================
+
+function navigate(pageName) {
+  if (!pages[pageName]) {
+    console.error('이동할 수 없는 화면:', pageName);
+    return;
+  }
+
+  // 로딩 중 다른 화면으로 이동하면
+  // 이전 요청 결과가 화면을 바꾸지 못하도록 처리
+  if (
+    state.screen === 'loading' &&
+    pageName !== 'routeResult'
+  ) {
+    state.requestId++;
+  }
+
+  state.screen = pageName;
+  render();
+
+  window.scrollTo(0, 0);
+}
+
+// 뒤로 가기
+function goBack() {
+  const previousPages = {
+    destination: 'onboarding',
+    loading: 'destination',
+    routeResult: 'destination',
+    navigation: 'routeResult',
+    arrival: 'onboarding'
+  };
+
+  const previousPage = previousPages[state.screen];
+
+  if (previousPage) {
+    navigate(previousPage);
   }
 }
 
-// 버튼 이벤트
-app.addEventListener('click', (event) => {
-  const action = event.target.closest('[data-action]')?.dataset.action;
+// ===================================
+// 6. 시연용 AI 경로 데이터
+// ===================================
 
-  if (action === 'start') {
-    currentPage = 'destination';
-    render();
+// 실제 서버 연결 전까지만 사용하는 가상 데이터
+async function getMockRoutes() {
+  await new Promise(resolve => setTimeout(resolve, 800));
+
+  return [
+    {
+      id: 'recommended',
+      name: 'AI 추천 경로',
+      distanceM: 780,
+      durationMin: 11,
+      safetyScore: 92,
+      description: 'CCTV 및 안심길 경유',
+      coordinates: []
+    },
+    {
+      id: 'shortest',
+      name: '최단거리',
+      distanceM: 630,
+      durationMin: 9,
+      safetyScore: 41,
+      description: '일부 위험 구간 경유',
+      coordinates: []
+    },
+    {
+      id: 'safest',
+      name: '최대 안전 경로',
+      distanceM: 1100,
+      durationMin: 14,
+      safetyScore: 98,
+      description: '안전시설이 많은 구간 우선',
+      coordinates: []
+    }
+  ];
+}
+
+// ===================================
+// 7. AI 경로 탐색 요청
+// ===================================
+
+async function searchRoutes() {
+  if (!state.destination) {
+    alert('목적지를 선택해 주세요.');
+    return;
   }
 
-  if (action === 'back') {
-    currentPage = 'onboarding';
-    render();
+  const currentRequestId = ++state.requestId;
+
+  state.screen = 'loading';
+  render();
+
+  try {
+    // 추후 실제 Python 서버 API 호출로 변경
+    const routes = await getMockRoutes();
+
+    // 사용자가 로딩을 취소했다면 결과 무시
+    if (currentRequestId !== state.requestId) {
+      return;
+    }
+
+    state.routes = routes;
+    state.selectedRouteId = 'recommended';
+
+    navigate('routeResult');
+
+  } catch (error) {
+    if (currentRequestId !== state.requestId) {
+      return;
+    }
+
+    console.error('경로 탐색 실패:', error);
+    navigate('destination');
+    alert('경로를 탐색하지 못했습니다.');
+  }
+}
+
+// ===================================
+// 8. 버튼 클릭 이벤트
+// ===================================
+
+app.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-action]');
+
+  if (!button) return;
+
+  const action = button.dataset.action;
+
+  switch (action) {
+
+    // 온보딩 → 목적지 설정
+    case 'start':
+      navigate('destination');
+      break;
+
+    // 뒤로 가기
+    case 'back':
+      goBack();
+      break;
+
+    // 장소 검색 / 저장된 장소 탭
+    case 'change-tab':
+      state.destinationTab = button.dataset.tab;
+      render();
+      break;
+
+    // 목적지 선택
+    case 'select-destination':
+      state.destination = {
+        name: button.dataset.place,
+        lat: null,
+        lng: null
+      };
+      render();
+      break;
+
+    // 목적지 설정 → AI 분석
+    case 'next':
+      searchRoutes();
+      break;
+
+    // AI 분석 취소
+    case 'cancel-loading':
+      navigate('destination');
+      break;
+
+    // 경로 카드 선택
+    case 'select-route': {
+      const routeId = button.dataset.routeId;
+
+      if (!state.routes.some(route => route.id === routeId)) {
+        return;
+      }
+
+      state.selectedRouteId = routeId;
+
+      // 가로 슬라이드 위치 유지
+      const slider = app.querySelector('[data-route-slider]');
+      const previousScroll = slider?.scrollLeft ?? 0;
+
+      render();
+
+      const newSlider = app.querySelector('[data-route-slider]');
+      if (newSlider) {
+        newSlider.scrollLeft = previousScroll;
+      }
+
+      break;
+    }
+
+    // 길 안내 시작
+    case 'start-navigation':
+      if (state.selectedRouteId) {
+        state.warningVisible = true;
+        navigate('navigation');
+      }
+      break;
+
+    // 음성 안내 ON/OFF (화면 상태)
+    case 'toggle-sound':
+      state.soundEnabled = !state.soundEnabled;
+      render();
+      break;
+
+    // 위험 알림 닫기
+    case 'close-warning':
+      state.warningVisible = false;
+      render();
+      break;
+
+    // 경로 재탐색
+    case 'reroute':
+      searchRoutes();
+      break;
+
+    // 목적지 도착
+    case 'arrive':
+      navigate('arrival');
+      break;
+
+    // 홈으로 이동
+    case 'home':
+      state.destination = null;
+      state.searchQuery = '';
+      state.routes = [];
+      state.selectedRouteId = null;
+
+      navigate('onboarding');
+      break;
   }
 });
 
-// 앱 최초 실행
+// ===================================
+// 9. 검색어 입력 관리
+// ===================================
+
+app.addEventListener('input', (event) => {
+  if (event.target.dataset.field === 'searchQuery') {
+    state.searchQuery = event.target.value;
+  }
+});
+
+// ===================================
+// 10. 앱 최초 실행
+// ===================================
+
 render();
