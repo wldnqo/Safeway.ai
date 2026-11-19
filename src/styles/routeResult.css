@@ -164,3 +164,261 @@
   width: 70%;
   left: 0;
 }
+
+
+/* =========================================================
+   RouteResult — 가로 스와이프 및 드래그 보완
+   ========================================================= */
+
+/* 가로 카드 영역 */
+.route-result-screen .rscroll {
+  width: calc(100% + var(--gutter) + var(--gutter));
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  /* 모바일 스와이프 */
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+
+  /* PC 드래그 */
+  cursor: grab;
+
+  /* 브라우저 스크롤바 숨기기 */
+  scrollbar-width: none;
+
+  /* 가로 스크롤이 끝까지 이동되도록 */
+  overscroll-behavior-x: contain;
+}
+
+.route-result-screen .rscroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 마우스로 카드 드래그 중 */
+.route-result-screen .rscroll.is-dragging {
+  cursor: grabbing;
+}
+
+/* 카드들을 가로 한 줄로 배열 */
+.route-result-screen .rtrack {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: max-content;
+}
+
+/* 각 카드의 고정 너비 */
+.route-result-screen .rcard {
+  flex: 0 0 164px;
+
+  /* 드래그 중 글자가 선택되지 않도록 */
+  user-select: none;
+  -webkit-user-select: none;
+
+  cursor: pointer;
+}
+
+/* 선택한 카드 시각적 강조 */
+.route-result-screen .rcard.is-selected {
+  box-shadow:
+    inset 0 0 0 2.5px var(--c),
+    0 0 0 4px var(--ring);
+}
+
+/* 카드 배경의 큰 연한 아이콘 */
+.route-result-screen .rcard__wm {
+  position: absolute;
+  right: -16px;
+  bottom: -20px;
+
+  width: 92px;
+  height: 92px;
+
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+/* 글자와 점수가 배경 아이콘 위에 표시되도록 */
+.route-result-screen .rcard__head,
+.route-result-screen .rcard__time,
+.route-result-screen .rcard__note {
+  position: relative;
+  z-index: 1;
+}
+
+/* 카드 하단 작은 아이콘 */
+.route-result-screen .rcard__note .i {
+  width: 14px;
+  height: 14px;
+}
+
+/* 하단 스크롤 진행 막대 */
+.route-result-screen .rbar {
+  width: 100%;
+  height: 6px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--gray-200);
+}
+
+.route-result-screen .rbar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  background: var(--green-600);
+  border-radius: inherit;
+
+  transition: left 0.12s ease;
+}
+
+/* 지도 영역 크기 유지 */
+.route-result-screen .map {
+  min-height: 0;
+  flex: 1;
+}
+
+
+/* =========================================================
+   04 RouteResult — 지도 이동 및 시설물 표시
+   ========================================================= */
+
+/* 지도 컨테이너 */
+.route-result-screen .route-result-map {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 지도 전체 */
+.route-result-screen .route-map-svg {
+  width: 100%;
+  height: 100%;
+
+  /* 확대/축소 기준 */
+  transform-origin: center center;
+
+  /* 스마트폰에서 지도 드래그 허용 */
+  touch-action: none;
+
+  /* 지도 이동 커서 */
+  cursor: grab;
+
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 지도 이동 중 */
+.route-result-screen .route-map-svg.is-panning {
+  cursor: grabbing;
+}
+
+/* 지도 내용 이동 */
+.route-result-screen .route-map-scene {
+  pointer-events: visiblePainted;
+}
+
+/* 지도 시설물 */
+.route-result-screen .map-facility {
+  pointer-events: none;
+}
+
+/* 지도 범례와 버튼이 지도보다 위에 위치 */
+.route-result-screen .map-legend,
+.route-result-screen .map-zoom {
+  z-index: 5;
+}
+
+/* =========================================================
+   경로 카드
+   ========================================================= */
+
+.route-result-screen .rscroll {
+  width: calc(100% + 2 * var(--gutter));
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+
+  overscroll-behavior-x: contain;
+
+  cursor: grab;
+  scrollbar-width: none;
+}
+
+.route-result-screen .rscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.route-result-screen .rscroll.is-dragging {
+  cursor: grabbing;
+}
+
+.route-result-screen .rtrack {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: max-content;
+}
+
+.route-result-screen .rcard {
+  flex: 0 0 164px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.route-result-screen .rcard__wm {
+  width: 92px;
+  height: 92px;
+
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  opacity: .13;
+  pointer-events: none;
+}
+
+.route-result-screen .rcard__head,
+.route-result-screen .rcard__time,
+.route-result-screen .rcard__note {
+  position: relative;
+  z-index: 1;
+}
+
+.route-result-screen .rcard__note .i {
+  width: 14px;
+  height: 14px;
+}
+
+/* 진행 막대 */
+.route-result-screen .rbar {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.route-result-screen .rbar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--green-600);
+  transition: left .12s ease;
+}
