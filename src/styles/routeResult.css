@@ -85,3 +85,82 @@
 .rbar { flex: none; position: relative; height: 8px; border-radius: var(--r-full); background: var(--gray-200); }
 .rbar__thumb { position: absolute; top: 0; bottom: 0; left: 0; width: 70%; border-radius: inherit; background: var(--green-600);
                transition: left .12s linear; }
+
+
+/* 04 RouteResult 화면 보정 */
+.route-result-screen {
+  margin-inline: auto;
+}
+
+.route-result-screen .route-result-body {
+  gap: var(--s-3);
+}
+
+.route-result-screen .map {
+  min-height: 0;
+}
+
+/* SVG 지도 확대·축소 */
+.route-map-svg {
+  transform-origin: center center;
+  transition: transform .2s ease;
+}
+
+/* 출발·도착 표시 */
+.route-map__start,
+.route-map__end {
+  position: absolute;
+  z-index: 1;
+  padding: 5px 9px;
+  border-radius: var(--r-full);
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  font: var(--t-caption);
+}
+
+.route-map__start {
+  bottom: 8%;
+  left: 19%;
+  color: var(--start-500);
+}
+
+.route-map__end {
+  top: 13%;
+  right: 13%;
+  max-width: 125px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--end-500);
+}
+
+.route-map__notice {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.route-result-empty {
+  padding: var(--s-4);
+  font: var(--t-label);
+  color: var(--text-muted);
+}
+
+.route-result-screen .rcard__name {
+  font-size: 12px;
+  gap: 3px;
+}
+
+.route-result-screen .rcard__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-result-screen .rbar {
+  height: 6px;
+}
+
+.route-result-screen .rbar__thumb {
+  width: 70%;
+  left: 0;
+}
