@@ -1,43 +1,44 @@
 
-import '../styles/route-result.css';
+import '../styles/routeResult.css';
 
 // =========================================================
-// 1. 경로별 스타일 설정
+// 1. 경로별 설정
 // =========================================================
 
-// main.js의 경로 ID와 CSS 클래스 연결
 const ROUTE_TYPES = {
   recommended: {
     cssClass: 'rc--rec',
     mapId: 'rec',
-    label: 'AI 추천',
+    title: '추천 경로',
     badge: '안전',
     color: '#3E9B35'
   },
+
   shortest: {
     cssClass: 'rc--short',
     mapId: 'short',
-    label: '최단 거리',
+    title: '최단 거리',
     badge: '주의',
-    color: '#E8834F'
+    color: '#C2501F'
   },
+
   safest: {
     cssClass: 'rc--max',
     mapId: 'max',
-    label: '최대 안전',
+    title: '최대 안전',
     badge: '안전',
-    color: '#E0A800'
+    color: '#C98F00'
   }
 };
 
 // =========================================================
-// 2. HTML 특수문자 처리
+// 2. 공통 함수
 // =========================================================
 
 function escapeHtml(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
-    (char) => ({
+    char => ({
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
@@ -47,21 +48,20 @@ function escapeHtml(value) {
   );
 }
 
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
 // =========================================================
-// 3. SVG 아이콘
+// 3. 공통 SVG 아이콘
 // =========================================================
 
 function icon(name) {
-
-  const icons = {
+  const paths = {
     back: '<path d="m15 18-6-6 6-6"/>',
-
     check: '<path d="m5 12 4 4L19 6"/>',
-
     arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
-
     plus: '<path d="M12 5v14M5 12h14"/>',
-
     minus: '<path d="M5 12h14"/>',
 
     shield: `
@@ -72,302 +72,683 @@ function icon(name) {
     alert: `
       <path d="m12 3 10 18H2L12 3Z"/>
       <path d="M12 9v4m0 4h.01"/>
+    `,
+
+    sun: `
+      <circle cx="12" cy="12" r="4"/>
+      <path d="
+        M12 2v2 M12 20v2
+        M2 12h2 M20 12h2
+        M4.93 4.93l1.42 1.42
+        M17.65 17.65l1.42 1.42
+        M4.93 19.07l1.42-1.42
+        M17.65 6.35l1.42-1.42
+      "/>
     `
   };
 
   return `
-    <svg class="i"
-         viewBox="0 0 24 24"
-         aria-hidden="true">
-      ${icons[name] || ''}
+    <svg
+      class="i"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      ${paths[name] ?? ''}
     </svg>
   `;
 }
 
 // =========================================================
-// 4. 시연용 지도 데이터
+// 4. 경로 카드 배경 워터마크
 // =========================================================
 
-// 실제 지도 API 연결 전 사용하는 임시 지도
-// 실제 청주 도로 및 AI 분석 결과가 아님
+function renderWatermark(routeId) {
+  let shape = '';
+
+  if (routeId === 'recommended') {
+    shape = `
+      <path d="
+        M46 8L80 22V47
+        C80 70 66 86 46 96
+        C26 86 12 70 12 47V22Z
+      "/>
+    `;
+  }
+
+  if (routeId === 'shortest') {
+    shape = `
+      <path d="M46 8L90 88H2Z"/>
+      <path d="M46 35V60"/>
+      <circle cx="46" cy="73" r="2"/>
+    `;
+  }
+
+  if (routeId === 'safest') {
+    shape = `
+      <circle cx="46" cy="48" r="20"/>
+      <path d="
+        M46 3V17 M46 79V93
+        M1 48H15 M77 48H91
+        M14 16L24 26 M68 70L78 80
+        M14 80L24 70 M68 26L78 16
+      "/>
+    `;
+  }
+
+  return `
+    <svg
+      class="rcard__wm"
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+    >
+      ${shape}
+    </svg>
+  `;
+}
+
+// =========================================================
+// 5. 시연용 경로 데이터
+// =========================================================
+
+// 백엔드 연결 전 사용하는 임시 SVG 경로
 
 const DEMO_PATHS = [
   {
     id: 'rec',
-    color: '#3E9B35',
-    d: 'M65 465 V398 H155 V286 H248 V172 H318 V65'
+    routeId: 'recommended',
+    d: 'M68 450V385H170V285H260V178H315V65'
   },
+
   {
     id: 'short',
-    color: '#E8834F',
-    d: 'M65 465 L318 65',
+    routeId: 'shortest',
+    d: 'M68 450L315 65',
     dash: '7 5'
   },
+
   {
     id: 'max',
-    color: '#E0A800',
-    d: 'M65 465 V398 H30 V286 H65 V172 H155 V65 H318'
+    routeId: 'safest',
+    d: 'M68 450V385H25V285H68V178H170V65H315'
   }
 ];
 
 // =========================================================
-// 5. SVG 지도 생성
+// 6. 시연용 시설물 데이터
 // =========================================================
 
-function renderMap(selectedMap, zoom = 1) {
+// 색상은 저장하지 않음.
+// 시설물 모양은 type으로 결정하고,
+// 색상은 해당 시설물이 속한 경로에서 가져옴.
 
-  // 선택한 경로가 마지막에 그려지도록 정렬
+const DEMO_FACILITIES = {
+  recommended: [
+    { type: 'cctv', x: 170, y: 385 },
+    { type: 'cctv', x: 315, y: 178 },
+    { type: 'streetlight', x: 68, y: 385 },
+    { type: 'streetlight', x: 260, y: 285 },
+    { type: 'warning', x: 260, y: 220 }
+  ],
+
+  shortest: [
+    { type: 'cctv', x: 160, y: 306 },
+    { type: 'streetlight', x: 265, y: 143 },
+    { type: 'warning', x: 205, y: 237 }
+  ],
+
+  safest: [
+    { type: 'cctv', x: 68, y: 285 },
+    { type: 'cctv', x: 170, y: 178 },
+    { type: 'streetlight', x: 25, y: 385 },
+    { type: 'streetlight', x: 170, y: 65 },
+    { type: 'warning', x: 68, y: 178 }
+  ]
+};
+
+// =========================================================
+// 7. 경로별 시설물 가져오기
+// =========================================================
+
+function getRouteFacilities(state, routeId) {
+  const route = state.routes?.find(
+    item => item.id === routeId
+  );
+
+  // 백엔드의 경로별 시설물 우선
+  if (Array.isArray(route?.facilities)) {
+    return route.facilities;
+  }
+
+  // 공통 지도 시설물이 제공된 경우
+  if (Array.isArray(state.mapFacilities)) {
+    return state.mapFacilities.filter(facility => {
+      if (!Array.isArray(facility.routeIds)) {
+        return true;
+      }
+
+      return facility.routeIds.includes(routeId);
+    });
+  }
+
+  // 백엔드 연결 전 시연용 데이터
+  return DEMO_FACILITIES[routeId] ?? [];
+}
+
+// =========================================================
+// 8. 시설물 아이콘 생성
+// =========================================================
+
+// type: 시설물 모양을 결정
+// routeColor: 해당 경로의 색상을 결정
+
+function renderFacility(facility, routeColor) {
+  const x = Number(facility.x);
+  const y = Number(facility.y);
+
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return '';
+  }
+
+  // ---------------------------------
+  // CCTV 아이콘
+  // ---------------------------------
+
+  if (facility.type === 'cctv') {
+    return `
+      <g
+        class="map-facility map-facility--cctv"
+        transform="translate(${x} ${y})"
+        color="${routeColor}"
+      >
+
+        <!-- 원형 테두리 -->
+        <circle
+          r="15"
+          fill="#FFFFFF"
+          stroke="currentColor"
+          stroke-width="3"
+        />
+
+        <!-- CCTV 카메라 -->
+        <g
+          transform="translate(-12 -12)"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+
+          <!-- 카메라 몸체 -->
+          <path d="M3 9L15 6L18 13L6 16Z"/>
+
+          <!-- 렌즈 -->
+          <path d="M17 9L21 8L22 12L18 13"/>
+
+          <!-- 거치대 -->
+          <path d="M10 15L12 20"/>
+          <path d="M7 20H17"/>
+
+        </g>
+
+      </g>
+    `;
+  }
+
+  // ---------------------------------
+  // 가로등 아이콘 — 크기 및 여백 수정
+  // ---------------------------------
+
+  if (facility.type === 'streetlight') {
+    return `
+      <g
+        class="map-facility map-facility--streetlight"
+        transform="translate(${x} ${y})"
+        color="${routeColor}"
+      >
+
+        <!-- 바깥 원: 기존 크기 유지 -->
+        <circle
+          r="15"
+          fill="#FFFFFF"
+          stroke="currentColor"
+          stroke-width="3"
+        />
+
+        <!--
+          태양형 가로등 아이콘
+
+          수정 사항:
+          1. 중심 원 반지름 4.5 → 3
+          2. 빛살 길이 축소
+          3. 바깥 원과 태양 사이 여백 확보
+          4. 색상은 해당 경로의 currentColor
+        -->
+
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+
+          <!-- 작은 중심 원 -->
+          <circle
+            cx="0"
+            cy="0"
+            r="3"
+          />
+
+          <!-- 위 -->
+          <path d="M0 -9.3V-6.3"/>
+
+          <!-- 아래 -->
+          <path d="M0 6.3V9.3"/>
+
+          <!-- 왼쪽 -->
+          <path d="M-9.3 0H-6.3"/>
+
+          <!-- 오른쪽 -->
+          <path d="M6.3 0H9.3"/>
+
+          <!-- 왼쪽 위 -->
+          <path d="M-6.6 -6.6L-4.5 -4.5"/>
+
+          <!-- 오른쪽 위 -->
+          <path d="M6.6 -6.6L4.5 -4.5"/>
+
+          <!-- 왼쪽 아래 -->
+          <path d="M-6.6 6.6L-4.5 4.5"/>
+
+          <!-- 오른쪽 아래 -->
+          <path d="M6.6 6.6L4.5 4.5"/>
+
+        </g>
+
+      </g>
+    `;
+  }
+
+  // ---------------------------------
+  // 주의 구간 아이콘
+  // ---------------------------------
+
+  if (facility.type === 'warning') {
+    return `
+      <g
+        class="map-facility map-facility--warning"
+        transform="translate(${x} ${y})"
+        color="${routeColor}"
+      >
+
+        <!-- 경로 색상 원 -->
+        <circle
+          r="15"
+          fill="currentColor"
+          stroke="#FFFFFF"
+          stroke-width="3"
+        />
+
+        <!-- 경고 삼각형 -->
+        <path
+          d="M0 -9L9 7H-9Z"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+
+        <!-- 느낌표 -->
+        <path
+          d="M0 -3V2"
+          stroke="#FFFFFF"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+
+        <circle
+          cx="0"
+          cy="5"
+          r="1"
+          fill="#FFFFFF"
+        />
+
+      </g>
+    `;
+  }
+
+  return '';
+}
+
+// =========================================================
+// 9. 모든 경로의 시설물 표시
+// =========================================================
+
+// 선택된 경로: 진하게
+// 선택되지 않은 경로: 연하게
+// 색상은 시설물 종류가 아닌 경로에 따라 적용
+
+function renderAllFacilities(state, selectedId) {
+  const routeIds = [
+    'recommended',
+    'shortest',
+    'safest'
+  ];
+
+  // 선택된 경로를 마지막에 표시
+  const sortedRouteIds = [...routeIds].sort(
+    (a, b) =>
+      Number(a === selectedId) -
+      Number(b === selectedId)
+  );
+
+  return sortedRouteIds.map(routeId => {
+    const type = ROUTE_TYPES[routeId];
+
+    if (!type) return '';
+
+    const routeExists = state.routes?.some(
+      route => route.id === routeId
+    );
+
+    if (!routeExists) return '';
+
+    const facilities = getRouteFacilities(
+      state,
+      routeId
+    );
+
+    const isSelected = routeId === selectedId;
+
+    return `
+      <g
+        class="facility-route-group"
+        data-facility-route="${routeId}"
+        opacity="${isSelected ? 1 : 0.45}"
+      >
+
+        ${facilities.map(facility =>
+          renderFacility(facility, type.color)
+        ).join('')}
+
+      </g>
+    `;
+  }).join('');
+}
+
+// =========================================================
+// 10. 시연용 SVG 지도
+// =========================================================
+
+function renderMap(state, selectedId, view) {
+  const selectedMap =
+    ROUTE_TYPES[selectedId]?.mapId ?? 'rec';
+
+  // 선택 경로를 맨 위에 그리기
   const sortedPaths = [...DEMO_PATHS].sort(
     (a, b) =>
       Number(a.id === selectedMap) -
       Number(b.id === selectedMap)
   );
 
-  // 시연용 건물 데이터
-  const buildings = [
-    [4, 4, 54, 53],
-    [77, 4, 67, 53],
-    [164, 4, 77, 53],
-    [258, 4, 55, 53],
-
-    [4, 78, 54, 84],
-    [77, 78, 67, 84],
-    [164, 78, 77, 84],
-    [258, 78, 55, 84],
-
-    [4, 191, 54, 86],
-    [77, 191, 67, 86],
-    [164, 191, 77, 86],
-    [258, 191, 55, 86],
-
-    [4, 305, 54, 84],
-    [77, 305, 67, 84],
-    [164, 305, 77, 84],
-    [258, 305, 55, 84],
-
-    [4, 417, 54, 83],
-    [77, 417, 67, 83],
-    [164, 417, 77, 83],
-    [258, 417, 55, 83]
-  ];
-
   return `
     <svg
       class="route-map-svg"
-      viewBox="0 0 360 510"
+      viewBox="0 0 360 500"
       preserveAspectRatio="none"
-      data-zoom="${zoom}"
-      style="transform: scale(${zoom});"
-      aria-hidden="true"
+      data-zoom="${view.zoom}"
+      data-pan-x="${view.panX}"
+      data-pan-y="${view.panY}"
+      style="transform: scale(${view.zoom});"
+      aria-label="경로 비교 지도"
     >
 
-      <!-- 지도 배경 -->
-      <rect
-        width="360"
-        height="510"
-        fill="#EDEFE9"
-      />
+      <!-- 지도 배경 패턴 -->
+      <defs>
+        <pattern
+          id="route-city-blocks"
+          width="90"
+          height="112"
+          patternUnits="userSpaceOnUse"
+        >
 
-      <!-- 건물 -->
-      <g fill="#DDE4D8">
-
-        ${buildings.map((b, index) => `
           <rect
-            x="${b[0]}"
-            y="${b[1]}"
-            width="${b[2]}"
-            height="${b[3]}"
-            rx="3"
-            fill="${
-              [5, 10, 12, 17].includes(index)
-                ? '#D5E9C9'
-                : '#DDE4D8'
-            }"
+            width="90"
+            height="112"
+            fill="#FFFFFF"
           />
-        `).join('')}
 
-      </g>
+          <rect
+            x="9"
+            y="9"
+            width="73"
+            height="94"
+            rx="4"
+            fill="#E1E5DE"
+          />
 
-      <!-- 도로 -->
+          <rect
+            x="14"
+            y="14"
+            width="63"
+            height="84"
+            rx="4"
+            fill="#D5E8CA"
+            opacity=".22"
+          />
+
+        </pattern>
+      </defs>
+
+      <!-- 이동 가능한 지도 전체 -->
       <g
-        stroke="#FFFFFF"
-        stroke-width="13"
-        fill="none"
+        class="route-map-scene"
+        transform="translate(${view.panX} ${view.panY})"
       >
 
-        <path d="
-          M65 0V510
-          M155 0V510
-          M248 0V510
-          M318 0V510
-        "/>
+        <!-- 넓은 지도 배경 -->
+        <rect
+          x="-1000"
+          y="-1000"
+          width="2500"
+          height="2500"
+          fill="#FFFFFF"
+        />
 
-        <path d="
-          M0 65H360
-          M0 172H360
-          M0 286H360
-          M0 398H360
-        "/>
+        <rect
+          x="-1000"
+          y="-1000"
+          width="2500"
+          height="2500"
+          fill="url(#route-city-blocks)"
+        />
+
+        <!-- 공원 -->
+        <rect
+          x="90"
+          y="80"
+          width="70"
+          height="90"
+          rx="5"
+          fill="#D5E9C9"
+        />
+
+        <rect
+          x="270"
+          y="290"
+          width="70"
+          height="90"
+          rx="5"
+          fill="#D5E9C9"
+        />
+
+        <!-- 도로 -->
+        <g
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="13"
+        >
+          <path d="
+            M68 -100V700
+            M170 -100V700
+            M260 -100V700
+            M315 -100V700
+          "/>
+
+          <path d="
+            M-100 65H600
+            M-100 178H600
+            M-100 285H600
+            M-100 385H600
+          "/>
+        </g>
+
+        <!-- 경로선 3종 -->
+        <g
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+
+          ${sortedPaths.map(route => {
+            const routeColor =
+              ROUTE_TYPES[route.routeId]?.color
+              ?? '#3E9B35';
+
+            return `
+              <g class="rt rt--${route.id}">
+
+                <!-- 선택 경로 외곽 -->
+                <path
+                  class="rt-glow"
+                  d="${route.d}"
+                  stroke="${routeColor}"
+                  stroke-width="15"
+                  stroke-opacity=".22"
+                />
+
+                <!-- 경로선 -->
+                <path
+                  d="${route.d}"
+                  stroke="${routeColor}"
+                  stroke-width="5"
+                  ${
+                    route.dash
+                      ? `stroke-dasharray="${route.dash}"`
+                      : ''
+                  }
+                />
+
+              </g>
+            `;
+          }).join('')}
+
+        </g>
+
+        <!--
+          시설물:
+          CCTV, 태양형 가로등, 주의구간
+
+          시설물 종류 = 아이콘 모양
+          시설물 소속 경로 = 아이콘 색상
+        -->
+        <g class="route-map-facilities">
+          ${renderAllFacilities(state, selectedId)}
+        </g>
+
+        <!-- 출발점 -->
+        <circle
+          cx="68"
+          cy="450"
+          r="10"
+          fill="#FFFFFF"
+        />
+
+        <circle
+          cx="68"
+          cy="450"
+          r="6"
+          fill="#2B6CB0"
+        />
+
+        <!-- 도착점 -->
+        <path
+          d="
+            M315 45
+            C303 45 296 53 296 64
+            C296 79 315 94 315 94
+            C315 94 334 79 334 64
+            C334 53 327 45 315 45Z
+          "
+          fill="#E03A3A"
+          stroke="#FFFFFF"
+          stroke-width="3"
+        />
+
+        <circle
+          cx="315"
+          cy="63"
+          r="5"
+          fill="#FFFFFF"
+        />
 
       </g>
-
-      <!-- 경로 3종 -->
-      <g
-        fill="none"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-
-        ${sortedPaths.map(route => `
-          <g class="rt rt--${route.id}">
-
-            <!-- 선택된 경로 외곽 강조 -->
-            <path
-              class="rt-glow"
-              d="${route.d}"
-              stroke="${route.color}"
-              stroke-width="15"
-              stroke-opacity=".2"
-            />
-
-            <!-- 실제 경로선 -->
-            <path
-              d="${route.d}"
-              stroke="${route.color}"
-              stroke-width="5"
-              ${
-                route.dash
-                  ? `stroke-dasharray="${route.dash}"`
-                  : ''
-              }
-            />
-
-          </g>
-        `).join('')}
-
-      </g>
-
-      <!-- 출발 위치 -->
-      <circle
-        cx="65"
-        cy="465"
-        r="10"
-        fill="#FFFFFF"
-      />
-
-      <circle
-        cx="65"
-        cy="465"
-        r="6"
-        fill="#2B6CB0"
-      />
-
-      <!-- 도착 위치 -->
-      <path
-        d="
-          M318 45
-          C306 45 299 53 299 64
-          C299 79 318 94 318 94
-          C318 94 337 79 337 64
-          C337 53 330 45 318 45Z
-        "
-        fill="#E03A3A"
-        stroke="white"
-        stroke-width="3"
-      />
-
-      <circle
-        cx="318"
-        cy="63"
-        r="5"
-        fill="white"
-      />
-
-      <!-- 안전시설 표시 -->
-      <g
-        fill="white"
-        stroke="#3E9B35"
-        stroke-width="2"
-      >
-        <circle cx="155" cy="398" r="10"/>
-        <circle cx="248" cy="286" r="10"/>
-        <circle cx="318" cy="172" r="10"/>
-      </g>
-
-      <g
-        font-size="10"
-        font-family="sans-serif"
-        font-weight="700"
-        text-anchor="middle"
-        fill="#3E9B35"
-      >
-        <text x="155" y="402">C</text>
-        <text x="248" y="290">C</text>
-        <text x="318" y="176">C</text>
-      </g>
-
-      <!-- 위험 구간 표시 -->
-      <path
-        d="M185 243l11 19h-22Z"
-        fill="#C2501F"
-        stroke="white"
-        stroke-width="2"
-      />
-
-      <text
-        x="185"
-        y="258"
-        text-anchor="middle"
-        font-size="11"
-        font-weight="700"
-        fill="white"
-      >!</text>
-
     </svg>
   `;
 }
 
 // =========================================================
-// 6. 경로 카드 생성
+// 11. 경로 카드 생성
 // =========================================================
 
 function renderRouteCard(route, selectedId) {
-
   const type = ROUTE_TYPES[route.id];
 
   if (!type) return '';
 
-  const selected = route.id === selectedId;
+  const isSelected = route.id === selectedId;
 
   const time = Number(route.durationMin);
   const distance = Number(route.distanceM);
   const score = Number(route.safetyScore);
 
-  const timeText = Number.isFinite(time) ? time : '-';
+  const timeText = Number.isFinite(time)
+    ? time
+    : '-';
 
   const distanceText = Number.isFinite(distance)
-    ? distance.toLocaleString('ko-KR')
+    ? distance >= 1000
+      ? `${Number((distance / 1000).toFixed(1))}km`
+      : `${distance}m`
     : '-';
 
   const scoreText = Number.isFinite(score)
     ? score
     : '-';
 
+  const smallIcon =
+    route.id === 'recommended'
+      ? 'shield'
+      : route.id === 'shortest'
+        ? 'alert'
+        : 'sun';
+
   return `
     <button
       type="button"
-      class="
-        rcard
-        ${type.cssClass}
-        ${selected ? 'is-selected' : ''}
-      "
+      class="rcard ${type.cssClass} ${
+        isSelected ? 'is-selected' : ''
+      }"
       data-action="select-route"
       data-route-id="${route.id}"
-      aria-pressed="${selected}"
-      aria-label="${escapeHtml(route.name)} 선택"
+      aria-pressed="${isSelected}"
     >
 
-      <!-- 카드 제목 -->
+      <!-- 카드 배경 워터마크 -->
+      ${renderWatermark(route.id)}
+
+      <!-- 경로명 및 안전 점수 -->
       <div class="rcard__head">
 
         <span class="rcard__name">
@@ -376,13 +757,12 @@ function renderRouteCard(route, selectedId) {
             ${icon('check')}
           </span>
 
-          ${type.label}
+          ${type.title}
 
         </span>
 
-        <!-- 안전 점수 -->
         <span class="rbadge">
-          ${type.badge} ${scoreText}
+          ${type.badge} ${scoreText}점
         </span>
 
       </div>
@@ -393,21 +773,19 @@ function renderRouteCard(route, selectedId) {
         ${timeText}분
 
         <small>
-          (${distanceText}m)
+          (${distanceText})
         </small>
 
       </div>
 
-      <!-- 추천 이유 -->
+      <!-- 경로 특징 -->
       <div class="rcard__note">
 
-        ${
-          route.id === 'shortest'
-            ? icon('alert')
-            : icon('shield')
-        }
+        ${icon(smallIcon)}
 
-        ${escapeHtml(route.description)}
+        <span>
+          ${escapeHtml(route.description)}
+        </span>
 
       </div>
 
@@ -416,20 +794,112 @@ function renderRouteCard(route, selectedId) {
 }
 
 // =========================================================
-// 7. 가로 스크롤 진행 막대 초기화
+// 12. 지도 상하좌우 드래그
 // =========================================================
 
-// main.js에는 이미 scroll 이벤트가 있으므로
-// 여기서는 화면이 렌더링된 직후 위치만 동기화함
-
-function initializeScrollBar() {
-
-  const screen = document.querySelector(
-    '#app .route-result-screen'
+function initializeMapPan(screen) {
+  const svg = screen.querySelector(
+    '.route-map-svg'
   );
 
-  if (!screen) return;
+  const scene = screen.querySelector(
+    '.route-map-scene'
+  );
 
+  if (!svg || !scene) return;
+
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+
+  let initialPanX = 0;
+  let initialPanY = 0;
+
+  let scaleX = 1;
+  let scaleY = 1;
+
+  svg.addEventListener('pointerdown', event => {
+    if (
+      event.pointerType === 'mouse' &&
+      event.button !== 0
+    ) {
+      return;
+    }
+
+    dragging = true;
+
+    startX = event.clientX;
+    startY = event.clientY;
+
+    initialPanX = Number(
+      svg.dataset.panX || 0
+    );
+
+    initialPanY = Number(
+      svg.dataset.panY || 0
+    );
+
+    const rect = svg.getBoundingClientRect();
+
+    scaleX = 360 / rect.width;
+    scaleY = 500 / rect.height;
+
+    svg.classList.add('is-panning');
+
+    svg.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+
+  svg.addEventListener('pointermove', event => {
+    if (!dragging) return;
+
+    const deltaX =
+      (event.clientX - startX) * scaleX;
+
+    const deltaY =
+      (event.clientY - startY) * scaleY;
+
+    const panX = clamp(
+      initialPanX + deltaX,
+      -500,
+      500
+    );
+
+    const panY = clamp(
+      initialPanY + deltaY,
+      -650,
+      650
+    );
+
+    scene.setAttribute(
+      'transform',
+      `translate(${panX} ${panY})`
+    );
+
+    svg.dataset.panX = String(panX);
+    svg.dataset.panY = String(panY);
+  });
+
+  function stopPanning(event) {
+    if (!dragging) return;
+
+    dragging = false;
+    svg.classList.remove('is-panning');
+
+    if (svg.hasPointerCapture(event.pointerId)) {
+      svg.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  svg.addEventListener('pointerup', stopPanning);
+  svg.addEventListener('pointercancel', stopPanning);
+}
+
+// =========================================================
+// 13. 경로 카드 가로 스크롤 및 자동 선택
+// =========================================================
+
+function initializeRouteSlider(screen) {
   const slider = screen.querySelector(
     '[data-route-slider]'
   );
@@ -440,80 +910,327 @@ function initializeScrollBar() {
 
   if (!slider || !thumb) return;
 
-  // 슬라이더 전체 너비
-  const totalWidth = slider.scrollWidth;
-
-  // 화면에 표시되는 너비
-  const visibleWidth = slider.clientWidth;
-
-  if (!totalWidth || !visibleWidth) return;
-
-  // 진행 막대의 너비 계산
-  const thumbWidth = Math.min(
-    100,
-    (visibleWidth / totalWidth) * 100
+  const cards = Array.from(
+    slider.querySelectorAll('.rcard')
   );
 
-  // 스크롤 가능한 거리
-  const maxScroll = Math.max(
-    0,
-    totalWidth - visibleWidth
+  let dragging = false;
+  let moved = false;
+  let userScrolling = false;
+  let suppressClick = false;
+
+  let startX = 0;
+  let initialScroll = 0;
+  let selectTimer = null;
+
+  // ---------------------------------
+  // 진행 막대 갱신
+  // ---------------------------------
+
+  function updateProgressBar() {
+    const totalWidth = slider.scrollWidth;
+    const visibleWidth = slider.clientWidth;
+
+    if (!totalWidth || !visibleWidth) return;
+
+    const maxScroll = Math.max(
+      0,
+      totalWidth - visibleWidth
+    );
+
+    const visibleRatio = Math.min(
+      1,
+      visibleWidth / totalWidth
+    );
+
+    const progress = maxScroll > 0
+      ? clamp(
+          slider.scrollLeft / maxScroll,
+          0,
+          1
+        )
+      : 0;
+
+    const thumbWidth = visibleRatio * 100;
+
+    thumb.style.width = `${thumbWidth}%`;
+    thumb.style.left = `${
+      progress * (100 - thumbWidth)
+    }%`;
+  }
+
+  // ---------------------------------
+  // 스크롤 위치에서 가까운 카드 선택
+  // ---------------------------------
+
+  function selectNearestCard() {
+    if (!slider.isConnected || !userScrolling) {
+      return;
+    }
+
+    const sliderRect =
+      slider.getBoundingClientRect();
+
+    const sliderCenter =
+      (sliderRect.left + sliderRect.right) / 2;
+
+    let nearestCard = null;
+    let minDistance = Infinity;
+
+    cards.forEach(card => {
+      const rect = card.getBoundingClientRect();
+
+      const cardCenter =
+        (rect.left + rect.right) / 2;
+
+      const distance = Math.abs(
+        cardCenter - sliderCenter
+      );
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestCard = card;
+      }
+    });
+
+    userScrolling = false;
+
+    if (!nearestCard) return;
+
+    if (
+      nearestCard.getAttribute('aria-pressed')
+      !== 'true'
+    ) {
+      // main.js의 select-route 이벤트 실행
+      nearestCard.click();
+    }
+  }
+
+  function scheduleSelection() {
+    clearTimeout(selectTimer);
+
+    selectTimer = setTimeout(() => {
+      selectNearestCard();
+    }, 200);
+  }
+
+  // ---------------------------------
+  // 기본 스크롤 이벤트
+  // ---------------------------------
+
+  slider.addEventListener(
+    'scroll',
+    () => {
+      updateProgressBar();
+
+      if (userScrolling && !dragging) {
+        scheduleSelection();
+      }
+    },
+    { passive: true }
   );
 
-  // 현재 스크롤 진행률
-  const progress = maxScroll > 0
-    ? Math.max(
-        0,
-        Math.min(1, slider.scrollLeft / maxScroll)
-      )
-    : 0;
+  // ---------------------------------
+  // PC 마우스 드래그
+  // ---------------------------------
 
-  // 진행 막대 적용
-  thumb.style.width = `${thumbWidth}%`;
+  function onMouseMove(event) {
+    if (!dragging) return;
 
-  thumb.style.left = `${
-    progress * (100 - thumbWidth)
-  }%`;
+    const deltaX = event.clientX - startX;
+
+    if (Math.abs(deltaX) > 5) {
+      moved = true;
+      userScrolling = true;
+    }
+
+    if (!moved) return;
+
+    event.preventDefault();
+
+    slider.scrollLeft =
+      initialScroll - deltaX;
+
+    updateProgressBar();
+  }
+
+  function onMouseUp() {
+    if (!dragging) return;
+
+    dragging = false;
+
+    slider.classList.remove('is-dragging');
+    slider.style.scrollSnapType = '';
+
+    window.removeEventListener(
+      'mousemove',
+      onMouseMove
+    );
+
+    window.removeEventListener(
+      'mouseup',
+      onMouseUp
+    );
+
+    if (moved) {
+      suppressClick = true;
+
+      setTimeout(() => {
+        suppressClick = false;
+      }, 80);
+
+      scheduleSelection();
+    }
+
+    moved = false;
+  }
+
+  slider.addEventListener(
+    'mousedown',
+    event => {
+      if (event.button !== 0) return;
+
+      dragging = true;
+      moved = false;
+
+      startX = event.clientX;
+      initialScroll = slider.scrollLeft;
+
+      slider.classList.add('is-dragging');
+      slider.style.scrollSnapType = 'none';
+
+      window.addEventListener(
+        'mousemove',
+        onMouseMove
+      );
+
+      window.addEventListener(
+        'mouseup',
+        onMouseUp
+      );
+    }
+  );
+
+  // 드래그 후 의도하지 않은 카드 클릭 방지
+  slider.addEventListener(
+    'click',
+    event => {
+      if (suppressClick) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true
+  );
+
+  // ---------------------------------
+  // 모바일 스와이프
+  // ---------------------------------
+
+  slider.addEventListener(
+    'touchstart',
+    () => {
+      userScrolling = true;
+    },
+    { passive: true }
+  );
+
+  slider.addEventListener(
+    'touchend',
+    () => {
+      scheduleSelection();
+    },
+    { passive: true }
+  );
+
+  // ---------------------------------
+  // PC 마우스 휠
+  // ---------------------------------
+
+  slider.addEventListener(
+    'wheel',
+    event => {
+      userScrolling = true;
+
+      if (
+        Math.abs(event.deltaY) >
+        Math.abs(event.deltaX)
+      ) {
+        event.preventDefault();
+        slider.scrollLeft += event.deltaY;
+      }
+
+      updateProgressBar();
+      scheduleSelection();
+    },
+    { passive: false }
+  );
+
+  // 최초 진행 막대 계산
+  updateProgressBar();
 }
 
 // =========================================================
-// 8. RouteResult 화면 전체 렌더링
+// 14. RouteResult 화면 전체
 // =========================================================
 
 export function renderRouteResult(state) {
-
-  // main.js의 경로 결과
   const routes = Array.isArray(state.routes)
-    ? state.routes.filter(route => ROUTE_TYPES[route.id])
+    ? state.routes.filter(
+        route => ROUTE_TYPES[route.id]
+      )
     : [];
 
-  // 선택된 경로
   const selectedId = routes.some(
     route => route.id === state.selectedRouteId
   )
     ? state.selectedRouteId
     : routes[0]?.id;
 
-  // 선택된 경로의 지도 스타일
   const selectedMap =
     ROUTE_TYPES[selectedId]?.mapId ?? 'rec';
 
-  // 기존 지도 확대 비율 보존
-  // main.js가 새 HTML로 교체하기 직전에 이전 지도를 읽음
+  // 이전 지도 확대·이동 상태 보존
   const oldSvg = document.querySelector(
     '#app .route-result-screen .route-map-svg'
   );
 
-  const oldZoom = Number(oldSvg?.dataset.zoom ?? 1);
+  const oldZoom = Number(
+    oldSvg?.dataset.zoom ?? 1
+  );
 
-  const zoom = Number.isFinite(oldZoom)
-    ? Math.max(1, Math.min(2, oldZoom))
-    : 1;
+  const oldPanX = Number(
+    oldSvg?.dataset.panX ?? 0
+  );
 
-  // HTML이 화면에 삽입된 후
-  // 진행 막대 위치를 실제 스크롤 상태에 맞춰 초기화
+  const oldPanY = Number(
+    oldSvg?.dataset.panY ?? 0
+  );
+
+  const view = {
+    zoom: Number.isFinite(oldZoom)
+      ? clamp(oldZoom, 1, 2)
+      : 1,
+
+    panX: Number.isFinite(oldPanX)
+      ? oldPanX
+      : 0,
+
+    panY: Number.isFinite(oldPanY)
+      ? oldPanY
+      : 0
+  };
+
+  // HTML 삽입 후 이벤트 연결
   requestAnimationFrame(() => {
-    initializeScrollBar();
+    const screen = document.querySelector(
+      '#app .route-result-screen'
+    );
+
+    if (!screen) return;
+
+    initializeMapPan(screen);
+    initializeRouteSlider(screen);
   });
 
   return `
@@ -522,27 +1239,16 @@ export function renderRouteResult(state) {
       data-route="${selectedMap}"
     >
 
-      <!-- =================================
-           상단 상태바
-      ================================== -->
-
+      <!-- 상단 상태바 -->
       <div
         class="statusbar"
         aria-hidden="true"
       >
-
         <span>9:41</span>
-
-        <span class="statusbar__icons">
-          ● ▰
-        </span>
-
+        <span class="statusbar__icons">● ▰</span>
       </div>
 
-      <!-- =================================
-           상단 헤더
-      ================================== -->
-
+      <!-- 상단 헤더 -->
       <header class="appbar">
 
         <button
@@ -560,36 +1266,42 @@ export function renderRouteResult(state) {
 
       </header>
 
-      <!-- =================================
-           본문
-      ================================== -->
-
+      <!-- 본문 -->
       <main class="body route-result-body">
 
         <!-- 지도 -->
         <div
-          class="map"
+          class="map route-result-map"
           aria-label="경로 비교 지도"
         >
 
-          ${renderMap(selectedMap, zoom)}
+          ${renderMap(state, selectedId, view)}
 
           <!-- 지도 범례 -->
           <div class="map-legend">
 
             <div class="map-legend__row">
-              <span class="swatch"></span>
-              AI 안심 추천 경로
+              <span
+                class="swatch"
+                style="border-top-color: ${ROUTE_TYPES.recommended.color}"
+              ></span>
+              추천 경로
             </div>
 
             <div class="map-legend__row">
-              <span class="swatch swatch--danger"></span>
-              최단 경로 · 위험 구간
+              <span
+                class="swatch swatch--danger"
+                style="border-top-color: ${ROUTE_TYPES.shortest.color}"
+              ></span>
+              최단 거리
             </div>
 
             <div class="map-legend__row">
-              <span class="swatch swatch--max"></span>
-              최대 안전 경로
+              <span
+                class="swatch swatch--max"
+                style="border-top-color: ${ROUTE_TYPES.safest.color}"
+              ></span>
+              최대 안전
             </div>
 
             <div class="route-map__notice">
@@ -598,23 +1310,7 @@ export function renderRouteResult(state) {
 
           </div>
 
-          <!-- 출발 위치 안내 -->
-          <div class="route-map__start">
-            출발
-          </div>
-
-          <!-- 도착 위치 안내 -->
-          <div class="route-map__end">
-
-            도착 · ${
-              escapeHtml(
-                state.destination?.name ?? '목적지'
-              )
-            }
-
-          </div>
-
-          <!-- 지도 확대 / 축소 -->
+          <!-- 지도 확대·축소 -->
           <div class="map-zoom">
 
             <button
@@ -639,18 +1335,14 @@ export function renderRouteResult(state) {
 
         </div>
 
-        <!-- =================================
-             경로 3종 가로 슬라이드
-        ================================== -->
-
+        <!-- 경로 카드 가로 슬라이드 -->
         ${
-          routes.length > 0
+          routes.length
             ? `
-
               <div
                 class="rscroll"
                 data-route-slider
-                aria-label="추천 경로 목록"
+                aria-label="경로 선택 슬라이드"
               >
 
                 <div class="rtrack">
@@ -663,33 +1355,25 @@ export function renderRouteResult(state) {
 
               </div>
 
-              <!-- 가로 스크롤 진행 막대 -->
+              <!-- 스크롤 진행 막대 -->
               <div
                 class="rbar"
                 aria-hidden="true"
               >
-
                 <div class="rbar__thumb"></div>
-
               </div>
-
             `
             : `
-
               <div class="route-result-empty">
                 경로 정보가 없습니다.
-                목적지를 다시 설정해 주세요.
+                목적지를 다시 선택해 주세요.
               </div>
-
             `
         }
 
       </main>
 
-      <!-- =================================
-           하단 안내 시작 버튼
-      ================================== -->
-
+      <!-- 하단 안내 시작 버튼 -->
       <div class="cta">
 
         <button
@@ -698,16 +1382,13 @@ export function renderRouteResult(state) {
           data-action="start-navigation"
           ${routes.length ? '' : 'disabled'}
         >
-
           안내 시작
-
           ${icon('arrow')}
-
         </button>
 
       </div>
 
-      <!-- 하단 홈 인디케이터 -->
+      <!-- 홈 인디케이터 -->
       <div
         class="home-indicator"
         aria-hidden="true"
