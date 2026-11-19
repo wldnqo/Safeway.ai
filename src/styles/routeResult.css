@@ -27,3 +27,61 @@
 .option__note { display: flex; align-items: center; gap: 4px; font: 600 12px/16px var(--font); }
 .option__note--safe { color: var(--green-700); }
 .option__note--warn { color: var(--warn-600); }
+
+/* =========================================================
+   경로 3종 (추천 · 최단 · 최대 안전)
+   ========================================================= */
+.rc--rec   { --c: var(--green-600); --c-strong: var(--green-800); --tint: var(--green-50);
+             --line: var(--green-500); --badge-bg: var(--green-200); --badge-fg: var(--green-800);
+             --ring: rgba(62,155,53,.16); }
+.rc--short { --c: var(--warn-600); --c-strong: var(--warn-700); --tint: var(--warn-50);
+             --line: var(--warn-400); --badge-bg: var(--warn-100); --badge-fg: var(--warn-700);
+             --ring: rgba(194,80,31,.14); }
+.rc--max   { --c: #C98F00; --c-strong: #6E5000; --tint: #FFF8E1;
+             --line: #F2C230; --badge-bg: #FFE7A0; --badge-fg: #6E5000;
+             --ring: rgba(226,170,0,.20); }
+
+/* 지도 위 경로: 선택된 경로만 진하게 */
+.rt { opacity: .4; }
+.rt .rt-glow { display: none; }
+[data-route="rec"]   .rt--rec,
+[data-route="short"] .rt--short,
+[data-route="max"]   .rt--max { opacity: 1; }
+[data-route="rec"]   .rt--rec .rt-glow,
+[data-route="short"] .rt--short .rt-glow,
+[data-route="max"]   .rt--max .rt-glow { display: inline; }
+.swatch--max { border-top-color: #E0A800; }
+
+/* ---------- Version A: 가로 슬라이드 카드 + 스크롤 바 ---------- */
+.rscroll {
+  flex: none; margin: 0 calc(var(--gutter) * -1); padding: 4px var(--gutter);
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+}
+.rscroll::-webkit-scrollbar { display: none; }
+.rtrack { display: flex; gap: 10px; width: max-content; }
+.rcard {
+  position: relative; overflow: hidden; text-align: left;
+  flex: 0 0 164px; height: 112px; padding: 12px;
+  border-radius: var(--r-lg); background: var(--tint);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  display: flex; flex-direction: column; justify-content: space-between;
+  scroll-snap-align: start;
+}
+.rcard.is-selected { box-shadow: inset 0 0 0 2.5px var(--c), 0 0 0 4px var(--ring); }
+.rcard__wm { position: absolute; right: -16px; bottom: -20px; width: 92px; height: 92px;
+             fill: none; stroke: var(--c); stroke-width: 1.6; opacity: .13; pointer-events: none; }
+.rcard__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; position: relative; }
+.rcard__name { display: flex; align-items: center; gap: 4px; font: 700 14px/20px var(--font); color: var(--c-strong); white-space: nowrap; }
+.rcard__check { display: none; width: 16px; height: 16px; border-radius: 50%; background: var(--c); color: #fff; place-items: center; }
+.rcard__check .i { width: 11px; height: 11px; stroke-width: 3; }
+.rcard.is-selected .rcard__check { display: grid; }
+.rbadge { height: 20px; padding: 0 7px; border-radius: 6px; background: var(--badge-bg); color: var(--badge-fg);
+          font: 700 11px/20px var(--font); white-space: nowrap; }
+.rcard__time { position: relative; font: 800 24px/30px var(--font); letter-spacing: var(--tracking-tight); color: var(--text-strong); }
+.rcard__time small { font: 600 13px/18px var(--font); color: var(--text-muted); margin-left: 3px; letter-spacing: 0; }
+.rcard__note { position: relative; display: flex; align-items: center; gap: 4px; font: 600 12px/16px var(--font); color: var(--c); white-space: nowrap; }
+
+.rbar { flex: none; position: relative; height: 8px; border-radius: var(--r-full); background: var(--gray-200); }
+.rbar__thumb { position: absolute; top: 0; bottom: 0; left: 0; width: 70%; border-radius: inherit; background: var(--green-600);
+               transition: left .12s linear; }
