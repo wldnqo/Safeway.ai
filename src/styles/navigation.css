@@ -36,7 +36,7 @@
 .alert {
   flex: none; display: flex; align-items: center; gap: var(--s-3);
   padding: 14px var(--s-4); border-radius: var(--r-xl);
-  background: var(--warn-50); border: 1.5px solid var(--warn-400);
+  background: var(--warn-50); border: 0; box-shadow: inset 0 0 0 1px var(--warn-100);
 }
 .alert__icon { width: 44px; height: 44px; border-radius: var(--r-md); background: var(--warn-600); color: #fff;
                display: grid; place-items: center; flex: none; }
