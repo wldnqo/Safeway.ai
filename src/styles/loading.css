@@ -1,1 +1,87 @@
 /* 03_Loading */
+
+/* ---------- 상단바 (뒤로가기 + 제목) ---------- */
+.loading__header {
+  position: absolute;
+  top: var(--status-h); left: 0; right: 0;
+  height: var(--appbar-h);
+  display: flex; align-items: center; gap: var(--s-1);
+  padding: 0 var(--s-3);
+}
+.loading__back {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: var(--r-md);
+  color: var(--text-strong);
+}
+.loading__header-title {
+  font: var(--t-title);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-strong);
+}
+
+/* ---------- 로딩 링 ---------- */
+.loader {
+  position: relative;
+  width: 168px; height: 168px;
+  margin-bottom: var(--s-8);
+}
+
+/* 바깥 링: 계속 회전 */
+.loader__ring {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  animation: loader-spin 1.2s linear infinite;
+}
+
+/* 가운데 방패 */
+.loader__core {
+  position: absolute; inset: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--green-50);
+  color: var(--green-600);
+}
+.loader__core .i { width: 48px; height: 48px; stroke-width: 1.8; }
+
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* '동작 줄이기' 설정을 켠 사용자에게는 회전 대신 깜빡임 */
+@media (prefers-reduced-motion: reduce) {
+  .loader__ring { animation: loader-pulse 1.6s ease-in-out infinite; }
+  @keyframes loader-pulse { 50% { opacity: .5; } }
+}
+
+/* ---------- 글자 ---------- */
+.loading__title {
+  font: 800 24px/34px var(--font);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-strong);
+}
+.loading__sub {
+  margin-top: var(--s-2);
+  font: var(--t-body);
+  color: var(--text-muted);
+}
+
+/* ---------- 하단 버튼 (취소 = 흰 버튼) ---------- */
+/* 위치 · 크기는 모든 화면 같은 값 (bottom 34 · 높이 56 · 좌우 20) */
+.loading__cta {
+  position: absolute;
+  left: var(--gutter); right: var(--gutter);
+  bottom: var(--cta-bottom);
+  height: var(--cta-h);
+}
+.loading__button {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-1);
+  font: 700 17px/24px var(--font);
+  letter-spacing: -0.01em;
+}
+.loading__button:active { background: var(--gray-100); }
