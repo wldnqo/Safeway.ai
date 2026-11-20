@@ -10,7 +10,6 @@ function getArrivalRoute(state) {
     ? state.routes
     : [];
 
-  // 사용자가 선택한 경로
   const selectedRoute = routes.find(
     route => route.id === state.selectedRouteId
   );
@@ -19,7 +18,6 @@ function getArrivalRoute(state) {
     return selectedRoute;
   }
 
-  // 선택한 경로가 없으면 추천 경로 확인
   const recommendedRoute = routes.find(
     route => route.id === 'recommended'
   );
@@ -28,7 +26,7 @@ function getArrivalRoute(state) {
     return recommendedRoute;
   }
 
-  // 06번 화면 단독 테스트용 데이터
+  // 06번 화면 단독 테스트용
   return {
     id: 'recommended',
     name: 'AI 추천 경로',
@@ -39,27 +37,21 @@ function getArrivalRoute(state) {
 }
 
 // =========================================================
-// 2. 데이터 표시 형식
+// 2. 데이터 형식
 // =========================================================
 
 function formatDuration(value) {
-  if (value == null || value === '') {
-    return '--';
-  }
+  if (value == null || value === '') return '--';
 
   const minutes = Number(value);
 
-  if (!Number.isFinite(minutes) || minutes < 0) {
-    return '--';
-  }
-
-  return `${Math.round(minutes)}분`;
+  return Number.isFinite(minutes) && minutes >= 0
+    ? `${Math.round(minutes)}분`
+    : '--';
 }
 
 function formatDistance(value) {
-  if (value == null || value === '') {
-    return '--';
-  }
+  if (value == null || value === '') return '--';
 
   const meters = Number(value);
 
@@ -75,24 +67,19 @@ function formatDistance(value) {
 }
 
 function formatSafetyScore(value) {
-  if (value == null || value === '') {
-    return '--';
-  }
+  if (value == null || value === '') return '--';
 
   const score = Number(value);
 
-  if (!Number.isFinite(score) || score < 0) {
-    return '--';
-  }
-
-  return `${Math.round(score)}점`;
+  return Number.isFinite(score) && score >= 0
+    ? `${Math.round(score)}점`
+    : '--';
 }
 
 // =========================================================
 // 3. SVG 아이콘
 // =========================================================
 
-// 완료 체크 아이콘
 function renderCheckIcon() {
   return `
     <svg
@@ -110,7 +97,6 @@ function renderCheckIcon() {
   `;
 }
 
-// 홈 아이콘
 function renderHomeIcon() {
   return `
     <svg
@@ -131,63 +117,45 @@ function renderHomeIcon() {
 }
 
 // =========================================================
-// 4. Arrival 화면 렌더링
+// 4. Arrival 화면 전체
 // =========================================================
 
 export function renderArrival(state) {
+
   const route = getArrivalRoute(state);
 
-  const duration = formatDuration(
-    route.durationMin
-  );
-
-  const distance = formatDistance(
-    route.distanceM
-  );
-
-  const safetyScore = formatSafetyScore(
-    route.safetyScore
-  );
+  const duration = formatDuration(route.durationMin);
+  const distance = formatDistance(route.distanceM);
+  const safetyScore = formatSafetyScore(route.safetyScore);
 
   return `
     <section
       class="screen screen--white arrival-screen"
     >
 
-      <!-- =================================
-           1. 상단 상태바
-      ================================== -->
-
-      <div
-        class="statusbar"
-        aria-hidden="true"
-      >
+      <!-- 상단 상태바 -->
+      <div class="statusbar" aria-hidden="true">
         <span>9:41</span>
-
-        <span class="statusbar__icons">
-          ● ▰
-        </span>
+        <span class="statusbar__icons">● ▰</span>
       </div>
 
-      <!-- =================================
-           2. 중앙 콘텐츠
-      ================================== -->
+      <!-- =====================================
+           중앙 콘텐츠
+      ====================================== -->
 
       <main class="arrival-body">
 
         <div class="arrival-content">
 
-          <!-- 완료 체크 아이콘 -->
+          <!-- 완료 체크 표시 -->
           <div
             class="success"
             role="img"
             aria-label="안심 귀가 완료"
           >
-
             <div class="success__core">
               ${renderCheckIcon()}
             </div>
-
           </div>
 
           <!-- 완료 제목 -->
@@ -200,15 +168,10 @@ export function renderArrival(state) {
             안전하게 도착했어요!
           </p>
 
-          <!-- =================================
-               3. 이동 결과 요약
-          ================================== -->
-
+          <!-- 이동 결과 요약 -->
           <div class="summary">
 
-            <!-- 소요 시간 -->
             <div class="summary__item">
-
               <div class="summary__label">
                 소요 시간
               </div>
@@ -216,12 +179,9 @@ export function renderArrival(state) {
               <div class="summary__value">
                 ${duration}
               </div>
-
             </div>
 
-            <!-- 이동 거리 -->
             <div class="summary__item">
-
               <div class="summary__label">
                 이동 거리
               </div>
@@ -229,37 +189,27 @@ export function renderArrival(state) {
               <div class="summary__value">
                 ${distance}
               </div>
-
             </div>
 
-            <!-- 안전 점수 -->
             <div class="summary__item">
-
               <div class="summary__label">
                 안전 점수
               </div>
 
-              <div
-                class="summary__value
-                       summary__value--safe"
-              >
+              <div class="summary__value summary__value--safe">
                 ${safetyScore}
               </div>
-
             </div>
 
           </div>
 
         </div>
-
       </main>
 
-      <!-- =================================
-           4. 하단 홈 버튼
-
-           공통 cta / btn 클래스를
-           사용하지 않음
-      ================================== -->
+      <!-- =====================================
+           하단 버튼
+           04번 화면과 동일한 세로 위치
+      ====================================== -->
 
       <footer class="arrival-footer">
 
@@ -268,19 +218,13 @@ export function renderArrival(state) {
           class="arrival-home-btn"
           data-action="home"
         >
-
           ${renderHomeIcon()}
-
           <span>홈으로 가기</span>
-
         </button>
 
       </footer>
 
-      <!-- =================================
-           5. 홈 인디케이터
-      ================================== -->
-
+      <!-- 홈 인디케이터 -->
       <div
         class="home-indicator"
         aria-hidden="true"
