@@ -1,14 +1,293 @@
-/* 06 Arrival ------------------------------------------ */
-.success { position: relative; width: 152px; height: 152px; margin-bottom: var(--s-8);
-           border-radius: 50%; background: var(--green-100); display: grid; place-items: center; }
-.success::before { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: var(--green-50); z-index: -1; }
-.success__core { width: 108px; height: 108px; border-radius: 50%; background: var(--green-600); color: #fff;
-                 display: grid; place-items: center; box-shadow: var(--shadow-cta); }
-.success__core .i { width: 56px; height: 56px; stroke-width: 3; }
-.arrival__title { font: var(--t-display); font-size: 32px; letter-spacing: var(--tracking-tight); color: var(--text-strong); }
-.arrival__sub   { font: var(--t-body); color: var(--text-muted); margin-top: var(--s-2); }
-.summary { width: 100%; margin-top: var(--s-10); display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--s-5) 0; box-shadow: none; background: var(--gray-50);}
-.summary > div + div { border-left: 1px solid var(--border); }
-.summary__label { font: 500 13px/18px var(--font); color: var(--text-muted); }
-.summary__value { font: 800 22px/30px var(--font); letter-spacing: var(--tracking-tight); color: var(--text-strong); margin-top: 2px; }
-.summary__value--safe { color: var(--green-600); }
+
+/* =========================================================
+   06 Arrival — 안심 귀가 완료
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. 화면 레이아웃
+   --------------------------------------------------------- */
+
+.arrival-screen {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  margin-inline: auto;
+}
+
+/* 중앙 콘텐츠 */
+.arrival-body {
+  flex: 1;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  padding: var(--s-5) var(--gutter);
+}
+
+/* ---------------------------------------------------------
+   2. 완료 체크 아이콘
+   --------------------------------------------------------- */
+
+.success {
+  position: relative;
+
+  width: 152px;
+  height: 152px;
+
+  margin-bottom: var(--s-8);
+
+  border-radius: 50%;
+
+  background: var(--green-100);
+
+  display: grid;
+  place-items: center;
+}
+
+/* 바깥쪽 연한 원 */
+.success::before {
+  content: '';
+
+  position: absolute;
+  inset: -20px;
+
+  border-radius: 50%;
+
+  background: var(--green-50);
+
+  z-index: -1;
+}
+
+/* 중앙 진한 초록색 원 */
+.success__core {
+  width: 108px;
+  height: 108px;
+
+  border-radius: 50%;
+
+  background: var(--green-600);
+  color: #FFFFFF;
+
+  display: grid;
+  place-items: center;
+
+  box-shadow: var(--shadow-cta);
+}
+
+/* 체크 표시 */
+.success__core .i {
+  width: 56px;
+  height: 56px;
+
+  stroke-width: 3;
+}
+
+/* ---------------------------------------------------------
+   3. 완료 제목 및 설명
+   --------------------------------------------------------- */
+
+.arrival__title {
+  margin: 0;
+
+  font: var(--t-display);
+  font-size: 32px;
+
+  letter-spacing: var(--tracking-tight);
+
+  color: var(--text-strong);
+}
+
+.arrival__sub {
+  margin: var(--s-2) 0 0;
+
+  font: var(--t-body);
+
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------
+   4. 이동 결과 요약 카드
+   --------------------------------------------------------- */
+
+.summary {
+  width: 100%;
+
+  margin-top: var(--s-10);
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+
+  padding: var(--s-5) 0;
+
+  border-radius: var(--r-lg);
+
+  box-shadow: none;
+  background: var(--gray-50);
+}
+
+/* 요약 카드 내부 */
+.summary__item {
+  min-width: 0;
+  text-align: center;
+}
+
+/* 세로 구분선 */
+.summary > div + div {
+  border-left: 1px solid var(--border);
+}
+
+/* 항목 이름 */
+.summary__label {
+  font: 500 13px/18px var(--font);
+
+  color: var(--text-muted);
+}
+
+/* 항목 값 */
+.summary__value {
+  margin-top: 2px;
+
+  font: 800 22px/30px var(--font);
+
+  letter-spacing: var(--tracking-tight);
+
+  color: var(--text-strong);
+}
+
+/* 안전 점수 */
+.summary__value--safe {
+  color: var(--green-600);
+}
+
+/* ---------------------------------------------------------
+   5. 하단 홈 버튼
+   --------------------------------------------------------- */
+
+.arrival-screen .cta {
+  flex: none;
+  width: 100%;
+
+  padding-inline: var(--gutter);
+}
+
+/* 홈으로 가기 버튼 */
+.arrival-home-btn {
+  width: 100%;
+  min-height: 56px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  background: var(--green-600);
+  color: #FFFFFF;
+
+  border: 0;
+  border-radius: var(--r-lg);
+
+  box-shadow: var(--shadow-cta);
+
+  font: 700 15px/20px var(--font);
+
+  cursor: pointer;
+}
+
+/* 홈 아이콘 */
+.arrival-home-btn .i {
+  width: 19px;
+  height: 19px;
+
+  stroke-width: 2.2;
+}
+
+/* 버튼 클릭 */
+.arrival-home-btn:active {
+  transform: scale(.99);
+}
+
+/* ---------------------------------------------------------
+   6. 하단 홈 인디케이터
+   --------------------------------------------------------- */
+
+.arrival-screen .home-indicator {
+  flex: none;
+}
+
+/* =========================================================
+   Arrival — 중앙 정렬 보정
+   ========================================================= */
+
+/* 화면 전체 너비 기준으로 중앙 정렬 */
+.arrival-screen {
+  width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* 중앙 콘텐츠 영역 */
+.arrival-screen .arrival-body {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  text-align: center;
+}
+
+/* 체크 아이콘 중앙 */
+.arrival-screen .success {
+  align-self: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 완료 제목 중앙 */
+.arrival-screen .arrival__title {
+  width: 100%;
+  text-align: center;
+  align-self: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 안내 문구 중앙 */
+.arrival-screen .arrival__sub {
+  width: 100%;
+  text-align: center;
+  align-self: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 결과 요약 카드 중앙 */
+.arrival-screen .summary {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+
+  margin-left: auto;
+  margin-right: auto;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+}
+
+/* 요약 항목 중앙 */
+.arrival-screen .summary__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
