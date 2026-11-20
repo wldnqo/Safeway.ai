@@ -1,0 +1,177 @@
+/* 02_Destination */
+
+
+/* ---------- 상단바 (뒤로가기 + 제목) ---------- */
+.destination__header {
+  position: absolute;
+  top: var(--status-h); left: 0; right: 0;
+  height: var(--appbar-h);
+  display: flex; align-items: center; gap: var(--s-1);
+  padding: 0 var(--s-3);
+}
+.destination__back {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: var(--r-md);
+  color: var(--text-strong);
+}
+.destination__title {
+  font: var(--t-title);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-strong);
+}
+
+/* ---------- 출발 / 도착 입력 카드 ---------- */
+.route-input {
+  flex: none;
+  position: relative;
+  display: flex; flex-direction: column; gap: var(--s-2);
+  padding: var(--s-4);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.route-input::before {            /* 출발 ↔ 도착 점선 연결 */
+  content: '';
+  position: absolute; left: 25px; top: 46px; bottom: 46px;
+  border-left: 2px dotted var(--gray-300);
+}
+.route-row { display: flex; align-items: center; gap: var(--s-3); }
+
+.route-dot {
+  position: relative; flex: none;
+  width: 12px; height: 12px; margin-left: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.route-dot--start { background: var(--start-500); }
+.route-dot--end   { background: var(--end-500); }
+
+.route-tag { flex: none; width: 28px; font: var(--t-label); }
+.route-tag--start { color: var(--start-500); }
+.route-tag--end   { color: var(--end-500); }
+
+.field {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 48px; padding: 0 var(--s-3) 0 var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--gray-100);
+  font: 600 16px/24px var(--font);
+  color: var(--text-strong);
+}
+.field__placeholder { color: var(--text-muted); font-weight: 500; }
+.field__icon { display: grid; place-items: center; color: var(--text); }
+
+/* ---------- 탭: 장소 검색 / 저장된 장소 ---------- */
+.segmented {
+  flex: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  height: 48px; padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--gray-100);
+}
+.segmented__item {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 9px;
+  font: var(--t-label);
+  color: var(--text-muted);
+}
+.segmented__item.is-active {
+  background: var(--surface);
+  color: var(--green-700);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- 검색창 ---------- */
+.search {
+  flex: none;
+  display: flex; align-items: center; gap: var(--s-3);
+  height: 52px; padding: 0 var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 2px solid var(--green-500);
+  color: var(--green-700);
+}
+.search input {
+  flex: 1; min-width: 0;
+  border: 0; outline: 0; background: transparent;
+  font: 600 16px/24px var(--font);
+  color: var(--text-strong);
+}
+.search input::placeholder { color: var(--text-muted); font-weight: 500; }
+
+/* ---------- 장소 목록 (길어지면 목록 안에서만 스크롤) ---------- */
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-1) 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.list__label {
+  padding: var(--s-3) var(--s-4) var(--s-1);
+  font: var(--t-caption);
+  color: var(--text-muted);
+  letter-spacing: .02em;
+}
+.list__empty { padding: var(--s-5) var(--s-4); font: var(--t-label); color: var(--text-muted); }
+
+.list-item {
+  width: 100%;
+  display: flex; align-items: center; gap: var(--s-3);
+  height: 60px; padding: 0 var(--s-4);
+  border-top: 1px solid var(--gray-100);
+  text-align: left;
+}
+.list > .list-item:first-child,
+.list__label + .list-item { border-top: 0; }
+.list-item.is-selected { background: var(--green-50); }
+
+.list-item__icon {
+  flex: none;
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border-radius: var(--r-md);
+  background: var(--gray-100);
+  color: var(--gray-700);
+}
+.list-item.is-selected .list-item__icon { background: var(--green-600); color: #fff; }
+.list-item__icon--saved { background: var(--green-100); color: var(--green-700); }
+
+.list-item__main  { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.list-item__title { font: 600 16px/22px var(--font); color: var(--text-strong); }
+.list-item__sub   { font: 500 13px/18px var(--font); color: var(--text-muted); }
+
+.list-item__trail { color: var(--gray-300); }
+.list-item__trail.is-on { color: var(--green-600); }
+.list-item__trail.is-on .i { fill: currentColor; }
+
+/* ---------- 하단 버튼 ---------- */
+/* 위치 · 크기는 모든 화면 같은 값 (bottom 34 · 높이 56 · 좌우 20) */
+.destination__cta {
+  position: absolute;
+  left: var(--gutter); right: var(--gutter);
+  bottom: var(--cta-bottom);
+  height: var(--cta-h);
+}
+.destination__button {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+  border-radius: var(--r-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-cta);
+  font: 700 17px/24px var(--font);
+  letter-spacing: -0.01em;
+}
+.destination__button:active { background: var(--primary-press); }
+
+/* 목적지를 고르기 전 */
+.destination__button:disabled {
+  opacity: .4;
+  box-shadow: none;
+  cursor: default;
+}
