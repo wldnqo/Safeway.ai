@@ -2,62 +2,97 @@
 import '../styles/navigation.css';
 
 // =========================================================
-// 1. 선택 경로별 설정
+// 1. 선택 경로별 디자인 및 시연용 경로
 // =========================================================
 
 const NAV_ROUTES = {
   recommended: {
     name: '추천 경로',
     color: '#3E9B35',
-    path: 'M150 465V355H93V245H240V94'
+    path: 'M180 450V400H90V300H270V100'
   },
 
   shortest: {
     name: '최단 거리',
     color: '#C2501F',
-    path: 'M150 465L210 355L240 245V94'
+    path: 'M180 450V300H270V100'
   },
 
   safest: {
     name: '최대 안전',
     color: '#C98F00',
-    path: 'M150 465H77V320H77V200H240V94'
+    path: 'M180 450V400H90V200H180V100H270'
   }
 };
 
+// 위험 구간은 05번 화면에서 빨간색 사용
+const DANGER_COLOR = '#E03A3A';
+
 // =========================================================
-// 2. 테스트용 시설물 및 위험 구간
+// 2. 시연용 시설물 데이터
 // =========================================================
 
-// 백엔드에 facilities가 아직 없을 때만 사용.
-// 실제 시설물의 위치를 의미하지 않음.
+// 실제 도로·시설물 좌표가 아님.
+// 백엔드 연결 후 실제 데이터로 교체.
+//
+// CCTV와 가로등은 선택한 경로의 색상을 사용.
+// 위험 구간은 경로와 관계없이 빨간색 사용.
 
 const DEMO_FACILITIES = {
   recommended: [
-    { type: 'cctv', x: 93, y: 355 },
-    { type: 'streetlight', x: 170, y: 245 },
+    {
+      type: 'cctv',
+      x: 90,
+      y: 350
+    },
+    {
+      type: 'streetlight',
+      x: 180,
+      y: 300
+    },
     {
       type: 'warning',
-      x: 260,
+      x: 270,
       y: 210,
       description: '200m 앞 어두운 골목이 인접합니다.'
     }
   ],
 
   shortest: [
-    { type: 'cctv', x: 210, y: 355 },
+    {
+      type: 'cctv',
+      x: 180,
+      y: 350
+    },
+    {
+      type: 'streetlight',
+      x: 230,
+      y: 300
+    },
     {
       type: 'warning',
-      x: 240,
-      y: 235,
+      x: 270,
+      y: 230,
       description: '200m 앞 주의 구간이 있습니다.'
     }
   ],
 
   safest: [
-    { type: 'cctv', x: 77, y: 320 },
-    { type: 'streetlight', x: 120, y: 200 },
-    { type: 'streetlight', x: 240, y: 150 }
+    {
+      type: 'cctv',
+      x: 90,
+      y: 330
+    },
+    {
+      type: 'streetlight',
+      x: 90,
+      y: 240
+    },
+    {
+      type: 'streetlight',
+      x: 225,
+      y: 100
+    }
   ]
 };
 
@@ -83,58 +118,67 @@ function clamp(value, min, max) {
 }
 
 function formatDistance(value) {
-  const distance = Number(value);
+  if (value == null || value === '') return '--';
 
-  if (!Number.isFinite(distance) || distance < 0) {
-    return '--';
+  const n = Number(value);
+
+  if (!Number.isFinite(n) || n < 0) return '--';
+
+  if (n >= 1000) {
+    return `${Number((n / 1000).toFixed(1))}km`;
   }
 
-  if (distance >= 1000) {
-    return `${Number((distance / 1000).toFixed(1))}km`;
-  }
-
-  return `${Math.round(distance)}m`;
+  return `${Math.round(n)}m`;
 }
 
 function formatMinutes(value) {
-  const minutes = Number(value);
+  if (value == null || value === '') return '--';
 
-  return Number.isFinite(minutes) && minutes >= 0
-    ? `${Math.round(minutes)}분`
+  const n = Number(value);
+
+  return Number.isFinite(n) && n >= 0
+    ? `${Math.round(n)}분`
     : '--';
 }
 
 function formatScore(value) {
-  const score = Number(value);
+  if (value == null || value === '') return '--';
 
-  return Number.isFinite(score) && score >= 0
-    ? `${Math.round(score)}점`
+  const n = Number(value);
+
+  return Number.isFinite(n) && n >= 0
+    ? `${Math.round(n)}점`
     : '--';
 }
 
 // =========================================================
-// 4. 아이콘 생성
+// 4. SVG 아이콘
 // =========================================================
 
 function icon(name) {
   const paths = {
+
+    // 왼쪽 회전
     turnLeft: `
       <path d="M9 14L4 9L9 4"/>
       <path d="M4 9H13C17 9 20 12 20 16V20"/>
     `,
 
+    // 음성 ON
     speaker: `
       <path d="M11 5L6 9H3V15H6L11 19Z"/>
       <path d="M15 9C17 11 17 13 15 15"/>
       <path d="M18 6C22 10 22 14 18 18"/>
     `,
 
+    // 음성 OFF
     mute: `
       <path d="M11 5L6 9H3V15H6L11 19Z"/>
       <path d="M16 9L21 15"/>
       <path d="M21 9L16 15"/>
     `,
 
+    // 현재 위치
     crosshair: `
       <circle cx="12" cy="12" r="7"/>
       <circle cx="12" cy="12" r="2"/>
@@ -146,35 +190,56 @@ function icon(name) {
       "/>
     `,
 
+    // =================================
+    // 수정 1. 경로 재탐색 아이콘
+    // =================================
+    // 위쪽과 아래쪽에 분리된 곡선.
+    // 화살촉과 곡선 사이에 간격을 둠.
+
     refresh: `
-      <path d="M20 7V12H15"/>
-      <path d="M4 17V12H9"/>
-      <path d="M6 9A7 7 0 0 1 18.5 7L20 12"/>
-      <path d="M18 15A7 7 0 0 1 5.5 17L4 12"/>
+      <!-- 위쪽 회전 곡선 -->
+      <path
+        d="M20 9A8 8 0 0 0 7 5"
+      />
+
+      <!-- 왼쪽 상단 화살촉 -->
+      <path
+        d="M4.5 3.5V8.5H9.5"
+      />
+
+      <!-- 아래쪽 회전 곡선 -->
+      <path
+        d="M4 15A8 8 0 0 0 17 19"
+      />
+
+      <!-- 오른쪽 하단 화살촉 -->
+      <path
+        d="M19.5 20.5V15.5H14.5"
+      />
     `,
 
+    // 확대
     plus: `
       <path d="M12 5V19"/>
       <path d="M5 12H19"/>
     `,
 
+    // 축소
     minus: `
       <path d="M5 12H19"/>
     `,
 
+    // 위험 구간
     warning: `
       <path d="M12 3L22 21H2Z"/>
       <path d="M12 9V14"/>
       <path d="M12 18H12.01"/>
     `,
 
+    // 알림 닫기
     close: `
       <path d="M18 6L6 18"/>
       <path d="M6 6L18 18"/>
-    `,
-
-    stop: `
-      <rect x="5" y="5" width="14" height="14" rx="2"/>
     `
   };
 
@@ -182,6 +247,11 @@ function icon(name) {
     <svg
       class="i"
       viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
       aria-hidden="true"
     >
       ${paths[name] ?? ''}
@@ -190,7 +260,7 @@ function icon(name) {
 }
 
 // =========================================================
-// 5. 선택된 경로 정보 가져오기
+// 5. 선택된 경로 데이터 가져오기
 // =========================================================
 
 function getSelectedRoute(state) {
@@ -202,46 +272,49 @@ function getSelectedRoute(state) {
     route => route.id === state.selectedRouteId
   );
 
-  if (selected) {
-    return selected;
-  }
+  if (selected) return selected;
 
-  // 화면을 단독으로 테스트할 때 사용하는 예시
+  // 단독 화면 테스트 시 사용하는 예시
   return {
     id: 'recommended',
     name: 'AI 추천 경로',
     distanceM: 780,
     durationMin: 11,
-    safetyScore: 92,
-    facilities: undefined
+    safetyScore: 92
   };
 }
 
 // =========================================================
-// 6. 선택 경로의 시설물 가져오기
+// 6. 경로 시설물 데이터 가져오기
 // =========================================================
 
-function getFacilities(route) {
-  // 추후 백엔드가 전달하는 경로별 시설물
+function getFacilities(route, state) {
+
+  // 실제 경로별 시설물 데이터 우선
   if (Array.isArray(route.facilities)) {
     return route.facilities;
   }
 
-  // 백엔드 미연결 시 시연용 시설물
+  // 지도 전체 시설물 데이터가 있는 경우
+  if (Array.isArray(state.mapFacilities)) {
+    return state.mapFacilities.filter(facility => {
+      if (!Array.isArray(facility.routeIds)) {
+        return true;
+      }
+
+      return facility.routeIds.includes(route.id);
+    });
+  }
+
+  // 시연용
   return DEMO_FACILITIES[route.id] ?? [];
 }
 
 // =========================================================
-// 7. 지도 시설물 SVG 아이콘
+// 7. 시설물 마커 생성
 // =========================================================
 
-// 시설물 종류는 아이콘 모양을 결정.
-// 색상은 선택한 경로의 색상으로 표시.
-//
-// 현재 x, y는 시연용 SVG 좌표.
-// 실제 지도에서는 위도·경도 변환 필요.
-
-function renderFacility(facility, color) {
+function renderFacility(facility, routeColor) {
   const x = Number(facility.x);
   const y = Number(facility.y);
 
@@ -249,12 +322,14 @@ function renderFacility(facility, color) {
     return '';
   }
 
-  // CCTV
+  // CCTV: 선택 경로 색상
   if (facility.type === 'cctv') {
     return `
-      <g transform="translate(${x} ${y})"
-         class="nav-map-facility"
-         style="color:${color}">
+      <g
+        class="nav-map-facility"
+        transform="translate(${x} ${y})"
+        color="${routeColor}"
+      >
 
         <circle
           r="14"
@@ -271,22 +346,27 @@ function renderFacility(facility, color) {
           stroke-linecap="round"
           stroke-linejoin="round"
         >
+
           <path d="M3 9L15 6L18 13L6 16Z"/>
           <path d="M17 9L21 8L22 12L18 13"/>
           <path d="M10 15L12 20"/>
           <path d="M7 20H17"/>
+
         </g>
 
       </g>
     `;
   }
 
-  // 가로등 — 이전에 확정한 작은 태양 아이콘
+  // 가로등: 작은 태양 아이콘
+  // 색상은 선택한 경로 색상
   if (facility.type === 'streetlight') {
     return `
-      <g transform="translate(${x} ${y})"
-         class="nav-map-facility"
-         style="color:${color}">
+      <g
+        class="nav-map-facility"
+        transform="translate(${x} ${y})"
+        color="${routeColor}"
+      >
 
         <circle
           r="14"
@@ -300,7 +380,9 @@ function renderFacility(facility, color) {
           stroke="currentColor"
           stroke-width="1.8"
           stroke-linecap="round"
+          stroke-linejoin="round"
         >
+
           <circle cx="0" cy="0" r="3"/>
 
           <path d="M0 -9V-6"/>
@@ -311,29 +393,36 @@ function renderFacility(facility, color) {
 
           <path d="M-6.4 -6.4L-4.4 -4.4"/>
           <path d="M6.4 -6.4L4.4 -4.4"/>
+
           <path d="M-6.4 6.4L-4.4 4.4"/>
           <path d="M6.4 6.4L4.4 4.4"/>
+
         </g>
 
       </g>
     `;
   }
 
-  // 주의 구간 — 아이콘은 경로 색상,
-  // 지도 위험 영역은 별도의 경고색으로 표현
+  // =================================
+  // 수정 3. 위험 구간은 빨간색 고정
+  // =================================
+
   if (facility.type === 'warning') {
     return `
-      <g transform="translate(${x} ${y})"
-         class="nav-map-facility"
-         style="color:${color}">
+      <g
+        class="nav-map-facility nav-map-warning"
+        transform="translate(${x} ${y})"
+      >
 
+        <!-- 빨간 원 -->
         <circle
           r="14"
-          fill="currentColor"
+          fill="${DANGER_COLOR}"
           stroke="#FFFFFF"
           stroke-width="2.8"
         />
 
+        <!-- 흰색 경고 삼각형 -->
         <path
           d="M0 -8L8 7H-8Z"
           fill="none"
@@ -342,6 +431,7 @@ function renderFacility(facility, color) {
           stroke-linejoin="round"
         />
 
+        <!-- 느낌표 -->
         <path
           d="M0 -3V2"
           stroke="#FFFFFF"
@@ -350,6 +440,7 @@ function renderFacility(facility, color) {
         />
 
         <circle
+          cx="0"
           cy="5"
           r="1"
           fill="#FFFFFF"
@@ -363,7 +454,7 @@ function renderFacility(facility, color) {
 }
 
 // =========================================================
-// 8. 현재 지도 확대·이동 상태
+// 8. 지도 확대·이동 상태 가져오기
 // =========================================================
 
 function readMapView() {
@@ -386,17 +477,28 @@ function readMapView() {
 }
 
 // =========================================================
-// 9. 길 안내 지도 생성
+// 9. 시연용 지도 생성
 // =========================================================
 
+// 수정 5.
+//
+// 90 × 100 간격의 동일한 지도 격자를 사용.
+// 건물 블록과 도로가 동일한 기준을 사용함.
+//
+// 실제 청주 지도는 아니며,
+// 백엔드·지도 API 연결 전 UI 테스트용.
+
 function renderNavigationMap(route, facilities, view) {
-  const routeConfig =
+  const config =
     NAV_ROUTES[route.id] ?? NAV_ROUTES.recommended;
 
-  const color = routeConfig.color;
+  const color = config.color;
 
-  const hasWarning = facilities.some(
-    facility => facility.type === 'warning'
+  const warnings = facilities.filter(
+    facility =>
+      facility.type === 'warning' &&
+      Number.isFinite(Number(facility.x)) &&
+      Number.isFinite(Number(facility.y))
   );
 
   return `
@@ -407,161 +509,155 @@ function renderNavigationMap(route, facilities, view) {
       data-zoom="${view.zoom}"
       data-pan-x="${view.panX}"
       data-pan-y="${view.panY}"
-      style="transform:scale(${view.zoom});"
+      style="transform: scale(${view.zoom});"
       aria-label="길 안내 지도 시연"
     >
 
       <defs>
-        <!-- 반복되는 도시 블록 패턴 -->
+
+        <!-- =================================
+             일관된 지도 격자
+        ================================== -->
+
         <pattern
-          id="nav-city-pattern"
-          width="94"
-          height="104"
+          id="nav-city-grid"
+          width="90"
+          height="100"
           patternUnits="userSpaceOnUse"
         >
+
+          <!-- 도로 바탕 -->
           <rect
-            width="94"
-            height="104"
+            width="90"
+            height="100"
             fill="#FFFFFF"
           />
 
+          <!-- 건물 블록 -->
           <rect
             x="9"
             y="9"
-            width="76"
-            height="86"
+            width="72"
+            height="82"
             rx="4"
-            fill="#E1E5DE"
+            fill="#E2E5DF"
           />
+
+          <!-- 건물 내부 -->
+          <rect
+            x="13"
+            y="13"
+            width="64"
+            height="74"
+            rx="3"
+            fill="#E8EBE5"
+          />
+
         </pattern>
+
       </defs>
 
-      <!-- 사용자가 드래그할 지도 내용 -->
+      <!-- 움직일 수 있는 지도 전체 -->
       <g
         class="nav-map-scene"
         transform="translate(${view.panX} ${view.panY})"
       >
 
-        <!-- 지도 배경 -->
+        <!-- 화면 밖까지 이어지는 지도 -->
         <rect
-          x="-1000"
+          x="-900"
           y="-1000"
-          width="2500"
+          width="2160"
           height="2500"
-          fill="url(#nav-city-pattern)"
+          fill="url(#nav-city-grid)"
         />
 
-        <!-- 공원 -->
+        <!-- 공원: 건물 블록과 정렬 -->
         <rect
-          x="95"
-          y="92"
-          width="75"
-          height="90"
-          rx="5"
+          x="99"
+          y="109"
+          width="72"
+          height="82"
+          rx="4"
           fill="#D5E9C9"
         />
 
         <rect
-          x="190"
-          y="320"
-          width="75"
-          height="85"
-          rx="5"
+          x="189"
+          y="309"
+          width="72"
+          height="82"
+          rx="4"
           fill="#D5E9C9"
         />
 
-        <!-- 주요 도로 -->
-        <g
-          fill="none"
-          stroke="#FFFFFF"
-          stroke-width="13"
-        >
-          <path d="
-            M75 -100V700
-            M162 -100V700
-            M258 -100V700
-          "/>
+        <!-- =================================
+             위험 구간 영역
+        ================================== -->
 
-          <path d="
-            M-100 94H600
-            M-100 200H600
-            M-100 306H600
-            M-100 410H600
-          "/>
-        </g>
+        ${warnings.map(facility => {
+          const x = Number(facility.x);
+          const y = Number(facility.y);
 
-        <!-- 주의 구간 영역 -->
-        ${
-          hasWarning
-            ? `
-              <rect
-                x="205"
-                y="165"
-                width="105"
-                height="112"
-                rx="13"
-                fill="#E8834F"
-                fill-opacity=".12"
-                stroke="#E8834F"
-                stroke-width="2"
-                stroke-dasharray="6 5"
-              />
+          return `
+            <rect
+              x="${x - 35}"
+              y="${y - 42}"
+              width="70"
+              height="80"
+              rx="10"
+              fill="${DANGER_COLOR}"
+              fill-opacity=".11"
+              stroke="${DANGER_COLOR}"
+              stroke-width="1.5"
+              stroke-dasharray="5 5"
+            />
+          `;
+        }).join('')}
 
-              <rect
-                x="211"
-                y="140"
-                width="92"
-                height="23"
-                rx="10"
-                fill="#C2501F"
-              />
+        <!-- =================================
+             현재 선택된 길 안내 경로
+        ================================== -->
 
-              <text
-                x="257"
-                y="155"
-                text-anchor="middle"
-                fill="#FFFFFF"
-                font-size="11"
-                font-weight="700"
-              >
-                위험 구간
-              </text>
-            `
-            : ''
-        }
-
-        <!-- 선택 경로 외곽선 -->
+        <!-- 연한 경로 외곽 -->
         <path
-          d="${routeConfig.path}"
+          d="${config.path}"
           fill="none"
           stroke="${color}"
           stroke-width="16"
-          stroke-opacity=".16"
-          stroke-linejoin="round"
+          stroke-opacity=".18"
           stroke-linecap="round"
+          stroke-linejoin="round"
         />
 
-        <!-- 선택 경로 중심선 -->
+        <!-- 실제 경로 색상 -->
         <path
-          d="${routeConfig.path}"
+          d="${config.path}"
           fill="none"
           stroke="${color}"
           stroke-width="6"
-          stroke-linejoin="round"
           stroke-linecap="round"
+          stroke-linejoin="round"
         />
 
-        <!-- 선택 경로에 포함된 시설물 -->
+        <!-- =================================
+             CCTV / 가로등 / 위험 구간
+        ================================== -->
+
         <g class="nav-facilities">
           ${facilities.map(facility =>
             renderFacility(facility, color)
           ).join('')}
         </g>
 
-        <!-- 현재 위치 외곽 -->
+        <!-- =================================
+             현재 위치
+        ================================== -->
+
+        <!-- 위치 강조 영역 -->
         <circle
-          cx="150"
-          cy="465"
+          cx="180"
+          cy="450"
           r="25"
           fill="${color}"
           fill-opacity=".16"
@@ -569,30 +665,41 @@ function renderNavigationMap(route, facilities, view) {
 
         <!-- 현재 위치 원 -->
         <circle
-          cx="150"
-          cy="465"
-          r="15"
+          cx="180"
+          cy="450"
+          r="16"
           fill="${color}"
           stroke="#FFFFFF"
           stroke-width="3"
         />
 
-        <!-- 이동 방향 화살표 -->
+        <!-- 현재 방향 화살표 -->
         <path
-          d="M150 454L143 473L150 468L157 473Z"
+          d="M180 439L173 459L180 454L187 459Z"
           fill="#FFFFFF"
           stroke="#FFFFFF"
           stroke-width="1"
           stroke-linejoin="round"
         />
 
+        <!-- 시연용 목적지 -->
+        <circle
+          cx="270"
+          cy="100"
+          r="10"
+          fill="#FFFFFF"
+          stroke="#E03A3A"
+          stroke-width="4"
+        />
+
       </g>
+
     </svg>
   `;
 }
 
 // =========================================================
-// 10. 지도 상하좌우 드래그 및 현재 위치 복귀
+// 10. 지도 이동 기능
 // =========================================================
 
 function initializeMapInteraction(screen) {
@@ -611,6 +718,7 @@ function initializeMapInteraction(screen) {
   let scaleX = 1;
   let scaleY = 1;
 
+  // 지도 드래그 시작
   svg.addEventListener('pointerdown', event => {
     if (
       event.pointerType === 'mouse' &&
@@ -619,6 +727,10 @@ function initializeMapInteraction(screen) {
       return;
     }
 
+    const rect = svg.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
+
     dragging = true;
 
     startX = event.clientX;
@@ -626,13 +738,6 @@ function initializeMapInteraction(screen) {
 
     initialPanX = Number(svg.dataset.panX || 0);
     initialPanY = Number(svg.dataset.panY || 0);
-
-    const rect = svg.getBoundingClientRect();
-
-    if (!rect.width || !rect.height) {
-      dragging = false;
-      return;
-    }
 
     scaleX = 360 / rect.width;
     scaleY = 510 / rect.height;
@@ -643,6 +748,7 @@ function initializeMapInteraction(screen) {
     event.preventDefault();
   });
 
+  // 상하좌우 이동
   svg.addEventListener('pointermove', event => {
     if (!dragging) return;
 
@@ -673,6 +779,7 @@ function initializeMapInteraction(screen) {
     svg.dataset.panY = String(panY);
   });
 
+  // 지도 드래그 종료
   function stopPanning(event) {
     if (!dragging) return;
 
@@ -687,7 +794,7 @@ function initializeMapInteraction(screen) {
   svg.addEventListener('pointerup', stopPanning);
   svg.addEventListener('pointercancel', stopPanning);
 
-  // 현재 위치 버튼: 시연용 초기 지도 위치로 복귀
+  // 시연용 현재 위치 복귀
   screen.addEventListener('click', event => {
     const button = event.target.closest(
       '[data-nav-action="recenter"]'
@@ -697,8 +804,8 @@ function initializeMapInteraction(screen) {
 
     svg.dataset.panX = '0';
     svg.dataset.panY = '0';
-
     svg.dataset.zoom = '1';
+
     svg.style.transform = 'scale(1)';
 
     scene.setAttribute(
@@ -714,23 +821,25 @@ function initializeMapInteraction(screen) {
 
 export function renderNavigation(state) {
   const route = getSelectedRoute(state);
-  const routeConfig =
+
+  const config =
     NAV_ROUTES[route.id] ?? NAV_ROUTES.recommended;
 
-  const facilities = getFacilities(route);
+  const facilities = getFacilities(route, state);
 
   const warning = facilities.find(
     facility => facility.type === 'warning'
   );
 
   const showWarning =
-    state.warningVisible && Boolean(warning);
-
-  const view = readMapView();
+    state.warningVisible === true &&
+    Boolean(warning);
 
   const soundOn = state.soundEnabled === true;
 
-  // HTML 삽입 후 지도 이벤트 연결
+  const view = readMapView();
+
+  // 화면 출력 후 지도 이벤트 연결
   requestAnimationFrame(() => {
     const screen = document.querySelector(
       '#app .navigation-screen'
@@ -747,16 +856,19 @@ export function renderNavigation(state) {
     >
 
       <!-- 상단 상태바 -->
-      <div class="statusbar" aria-hidden="true">
+      <div
+        class="statusbar"
+        aria-hidden="true"
+      >
         <span>9:41</span>
         <span class="statusbar__icons">● ▰</span>
       </div>
 
-      <!-- 본문: 상단바 없이 시작 -->
+      <!-- 본문 -->
       <main class="body body--no-appbar nav-body">
 
         <!-- =================================
-             1. 방향 안내 배너
+             1. 방향 안내
         ================================== -->
 
         <div class="turn">
@@ -780,7 +892,7 @@ export function renderNavigation(state) {
         </div>
 
         <!-- =================================
-             2. 길 안내 지도
+             2. 지도
         ================================== -->
 
         <div
@@ -790,23 +902,27 @@ export function renderNavigation(state) {
 
           ${renderNavigationMap(route, facilities, view)}
 
-          
-          <!-- 지도 위 경로 다시 검색 버튼 -->
+          <!-- =================================
+               수정 1. 재탐색 버튼
+          ================================== -->
+
           <button
             type="button"
             class="map-chip nav-map-chip"
             data-action="reroute"
             aria-label="경로 다시 검색"
           >
-            ${icon('refresh')}
-            <span>경로 다시 검색</span>
-          </button>
 
+            ${icon('refresh')}
+
+            <span>경로 다시 검색</span>
+
+          </button>
 
           <!-- 오른쪽 지도 기능 -->
           <div class="map-fab">
 
-            <!-- 음성 안내 상태 전환 -->
+            <!-- 음성 안내 ON/OFF -->
             <button
               type="button"
               class="fab"
@@ -817,12 +933,12 @@ export function renderNavigation(state) {
                   : '음성 안내 상태 켜기'
               }"
               aria-pressed="${soundOn}"
-              title="음성 안내 상태 (시연)"
+              title="음성 상태 변경"
             >
               ${icon(soundOn ? 'speaker' : 'mute')}
             </button>
 
-            <!-- 초기 위치로 복귀 -->
+            <!-- 지도 초기 위치 -->
             <button
               type="button"
               class="fab"
@@ -833,7 +949,7 @@ export function renderNavigation(state) {
               ${icon('crosshair')}
             </button>
 
-            <!-- SOS: 모바일 전화 앱 열기 -->
+            <!-- 긴급전화 -->
             <a
               class="fab fab--sos"
               href="tel:112"
@@ -845,7 +961,7 @@ export function renderNavigation(state) {
 
           </div>
 
-          <!-- 지도 확대·축소 -->
+          <!-- 지도 확대/축소 -->
           <div class="nav-zoom">
 
             <button
@@ -868,34 +984,52 @@ export function renderNavigation(state) {
 
           </div>
 
-          <!-- 남은 거리 / 시간 / 안전 점수 -->
+          <!-- =================================
+               3. 길 안내 정보
+          ================================== -->
+
           <div class="nav-stats">
 
+            <!-- 남은 거리 -->
             <div class="nav-stat">
+
               <div class="nav-stat__label">
                 남은 거리
               </div>
+
               <div class="nav-stat__value">
                 ${formatDistance(route.distanceM)}
               </div>
+
             </div>
 
+            <!-- 예상 소요 시간 -->
             <div class="nav-stat">
+
               <div class="nav-stat__label">
                 예상 소요
               </div>
+
               <div class="nav-stat__value">
                 ${formatMinutes(route.durationMin)}
               </div>
+
             </div>
 
+            <!-- 안전 점수 -->
             <div class="nav-stat">
+
               <div class="nav-stat__label">
                 안전 점수
               </div>
-              <div class="nav-stat__value nav-stat__value--safe">
+
+              <div
+                class="nav-stat__value nav-stat__value--safe"
+                style="color:${config.color}"
+              >
                 ${formatScore(route.safetyScore)}
               </div>
+
             </div>
 
           </div>
@@ -903,7 +1037,7 @@ export function renderNavigation(state) {
         </div>
 
         <!-- =================================
-             3. 위험 구간 알림
+             4. 위험 구간 알림
         ================================== -->
 
         ${
@@ -914,6 +1048,7 @@ export function renderNavigation(state) {
                 role="status"
               >
 
+                <!-- 수정 3. 빨간색 아이콘 -->
                 <div class="alert__icon">
                   ${icon('warning')}
                 </div>
@@ -950,7 +1085,7 @@ export function renderNavigation(state) {
       </main>
 
       <!-- =================================
-           4. 하단 안내 종료 버튼
+           수정 2. 안내 종료 아이콘 삭제
       ================================== -->
 
       <div class="cta">
@@ -960,7 +1095,6 @@ export function renderNavigation(state) {
           class="btn btn--secondary"
           data-action="end-navigation"
         >
-          ${icon('stop')}
           안내 종료
         </button>
 

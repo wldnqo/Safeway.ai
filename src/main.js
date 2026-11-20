@@ -20,7 +20,7 @@ const app = document.querySelector('#app');
 
 const state = {
   // 현재 화면
-  screen: 'onboarding',
+  screen: 'navigation',
 
   // 출발지
   startLocation: {
