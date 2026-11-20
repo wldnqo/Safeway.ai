@@ -1,8 +1,4 @@
-.map {
-  position: relative; flex: 1; border-radius: var(--r-xl); overflow: hidden;
-  border: 1px solid var(--border); box-shadow: var(--shadow-1); background: #EDEFE9;
-}
-.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
 .map-legend {
   position: absolute; top: var(--s-3); left: var(--s-3);
   padding: 10px 12px; border-radius: var(--r-md); background: rgba(255,255,255,.96);
@@ -31,3 +27,398 @@
 .option__note { display: flex; align-items: center; gap: 4px; font: 600 12px/16px var(--font); }
 .option__note--safe { color: var(--green-700); }
 .option__note--warn { color: var(--warn-600); }
+
+/* =========================================================
+   경로 3종 (추천 · 최단 · 최대 안전)
+   ========================================================= */
+.rc--rec   { --c: var(--green-600); --c-strong: var(--green-800); --tint: var(--green-50);
+             --line: var(--green-500); --badge-bg: var(--green-200); --badge-fg: var(--green-800);
+             --ring: rgba(62,155,53,.16); }
+.rc--short { --c: var(--warn-600); --c-strong: var(--warn-700); --tint: var(--warn-50);
+             --line: var(--warn-400); --badge-bg: var(--warn-100); --badge-fg: var(--warn-700);
+             --ring: rgba(194,80,31,.14); }
+.rc--max   { --c: #C98F00; --c-strong: #6E5000; --tint: #FFF8E1;
+             --line: #F2C230; --badge-bg: #FFE7A0; --badge-fg: #6E5000;
+             --ring: rgba(226,170,0,.20); }
+
+/* 지도 위 경로: 선택된 경로만 진하게 */
+.rt { opacity: .4; }
+.rt .rt-glow { display: none; }
+[data-route="rec"]   .rt--rec,
+[data-route="short"] .rt--short,
+[data-route="max"]   .rt--max { opacity: 1; }
+[data-route="rec"]   .rt--rec .rt-glow,
+[data-route="short"] .rt--short .rt-glow,
+[data-route="max"]   .rt--max .rt-glow { display: inline; }
+.swatch--max { border-top-color: #E0A800; }
+
+/* ---------- Version A: 가로 슬라이드 카드 + 스크롤 바 ---------- */
+.rscroll {
+  flex: none; margin: 0 calc(var(--gutter) * -1); padding: 4px var(--gutter);
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
+  scrollbar-width: none;
+}
+.rscroll::-webkit-scrollbar { display: none; }
+.rtrack { display: flex; gap: 10px; width: max-content; }
+.rcard {
+  position: relative; overflow: hidden; text-align: left;
+  flex: 0 0 164px; height: 112px; padding: 12px;
+  border-radius: var(--r-lg); background: var(--tint);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  display: flex; flex-direction: column; justify-content: space-between;
+  scroll-snap-align: start;
+}
+.rcard.is-selected { box-shadow: inset 0 0 0 2.5px var(--c), 0 0 0 4px var(--ring); }
+.rcard__wm { position: absolute; right: -16px; bottom: -20px; width: 92px; height: 92px;
+             fill: none; stroke: var(--c); stroke-width: 1.6; opacity: .13; pointer-events: none; }
+.rcard__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; position: relative; }
+.rcard__name { display: flex; align-items: center; gap: 4px; font: 700 14px/20px var(--font); color: var(--c-strong); white-space: nowrap; }
+.rcard__check { display: none; width: 16px; height: 16px; border-radius: 50%; background: var(--c); color: #fff; place-items: center; }
+.rcard__check .i { width: 11px; height: 11px; stroke-width: 3; }
+.rcard.is-selected .rcard__check { display: grid; }
+.rbadge { height: 20px; padding: 0 7px; border-radius: 6px; background: var(--badge-bg); color: var(--badge-fg);
+          font: 700 11px/20px var(--font); white-space: nowrap; }
+.rcard__time { position: relative; font: 800 24px/30px var(--font); letter-spacing: var(--tracking-tight); color: var(--text-strong); }
+.rcard__time small { font: 600 13px/18px var(--font); color: var(--text-muted); margin-left: 3px; letter-spacing: 0; }
+.rcard__note { position: relative; display: flex; align-items: center; gap: 4px; font: 600 12px/16px var(--font); color: var(--c); white-space: nowrap; }
+
+.rbar { flex: none; position: relative; height: 8px; border-radius: var(--r-full); background: var(--gray-200); }
+.rbar__thumb { position: absolute; top: 0; bottom: 0; left: 0; width: 70%; border-radius: inherit; background: var(--green-600);
+               transition: left .12s linear; }
+
+
+/* 04 RouteResult 화면 보정 */
+.route-result-screen {
+  margin-inline: auto;
+}
+
+.route-result-screen .route-result-body {
+  gap: var(--s-3);
+}
+
+.route-result-screen .map {
+  min-height: 0;
+}
+
+/* SVG 지도 확대·축소 */
+.route-map-svg {
+  transform-origin: center center;
+  transition: transform .2s ease;
+}
+
+/* 출발·도착 표시 */
+.route-map__start,
+.route-map__end {
+  position: absolute;
+  z-index: 1;
+  padding: 5px 9px;
+  border-radius: var(--r-full);
+  background: #fff;
+  box-shadow: var(--shadow-1);
+  font: var(--t-caption);
+}
+
+.route-map__start {
+  bottom: 8%;
+  left: 19%;
+  color: var(--start-500);
+}
+
+.route-map__end {
+  top: 13%;
+  right: 13%;
+  max-width: 125px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--end-500);
+}
+
+.route-map__notice {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.route-result-empty {
+  padding: var(--s-4);
+  font: var(--t-label);
+  color: var(--text-muted);
+}
+
+.route-result-screen .rcard__name {
+  font-size: 12px;
+  gap: 3px;
+}
+
+.route-result-screen .rcard__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-result-screen .rbar {
+  height: 6px;
+}
+
+.route-result-screen .rbar__thumb {
+  width: 70%;
+  left: 0;
+}
+
+
+/* =========================================================
+   RouteResult — 가로 스와이프 및 드래그 보완
+   ========================================================= */
+
+/* 가로 카드 영역 */
+.route-result-screen .rscroll {
+  width: calc(100% + var(--gutter) + var(--gutter));
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  /* 모바일 스와이프 */
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+
+  /* PC 드래그 */
+  cursor: grab;
+
+  /* 브라우저 스크롤바 숨기기 */
+  scrollbar-width: none;
+
+  /* 가로 스크롤이 끝까지 이동되도록 */
+  overscroll-behavior-x: contain;
+}
+
+.route-result-screen .rscroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 마우스로 카드 드래그 중 */
+.route-result-screen .rscroll.is-dragging {
+  cursor: grabbing;
+}
+
+/* 카드들을 가로 한 줄로 배열 */
+.route-result-screen .rtrack {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: max-content;
+}
+
+/* 각 카드의 고정 너비 */
+.route-result-screen .rcard {
+  flex: 0 0 164px;
+
+  /* 드래그 중 글자가 선택되지 않도록 */
+  user-select: none;
+  -webkit-user-select: none;
+
+  cursor: pointer;
+}
+
+/* 선택한 카드 시각적 강조 */
+.route-result-screen .rcard.is-selected {
+  box-shadow:
+    inset 0 0 0 2.5px var(--c),
+    0 0 0 4px var(--ring);
+}
+
+/* 카드 배경의 큰 연한 아이콘 */
+.route-result-screen .rcard__wm {
+  position: absolute;
+  right: -16px;
+  bottom: -20px;
+
+  width: 92px;
+  height: 92px;
+
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+/* 글자와 점수가 배경 아이콘 위에 표시되도록 */
+.route-result-screen .rcard__head,
+.route-result-screen .rcard__time,
+.route-result-screen .rcard__note {
+  position: relative;
+  z-index: 1;
+}
+
+/* 카드 하단 작은 아이콘 */
+.route-result-screen .rcard__note .i {
+  width: 14px;
+  height: 14px;
+}
+
+/* 하단 스크롤 진행 막대 */
+.route-result-screen .rbar {
+  width: 100%;
+  height: 6px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--gray-200);
+}
+
+.route-result-screen .rbar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  background: var(--green-600);
+  border-radius: inherit;
+
+  transition: left 0.12s ease;
+}
+
+/* 지도 영역 크기 유지 */
+.route-result-screen .map {
+  min-height: 0;
+  flex: 1;
+}
+
+
+/* =========================================================
+   04 RouteResult — 지도 이동 및 시설물 표시
+   ========================================================= */
+
+/* 지도 컨테이너 */
+.route-result-screen .route-result-map {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 지도 전체 */
+.route-result-screen .route-map-svg {
+  width: 100%;
+  height: 100%;
+
+  /* 확대/축소 기준 */
+  transform-origin: center center;
+
+  /* 스마트폰에서 지도 드래그 허용 */
+  touch-action: none;
+
+  /* 지도 이동 커서 */
+  cursor: grab;
+
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 지도 이동 중 */
+.route-result-screen .route-map-svg.is-panning {
+  cursor: grabbing;
+}
+
+/* 지도 내용 이동 */
+.route-result-screen .route-map-scene {
+  pointer-events: visiblePainted;
+}
+
+/* 지도 시설물 */
+.route-result-screen .map-facility {
+  pointer-events: none;
+}
+
+/* 지도 범례와 버튼이 지도보다 위에 위치 */
+.route-result-screen .map-legend,
+.route-result-screen .map-zoom {
+  z-index: 5;
+}
+
+/* =========================================================
+   경로 카드
+   ========================================================= */
+
+.route-result-screen .rscroll {
+  width: calc(100% + 2 * var(--gutter));
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+
+  overscroll-behavior-x: contain;
+
+  cursor: grab;
+  scrollbar-width: none;
+}
+
+.route-result-screen .rscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.route-result-screen .rscroll.is-dragging {
+  cursor: grabbing;
+}
+
+.route-result-screen .rtrack {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: max-content;
+}
+
+.route-result-screen .rcard {
+  flex: 0 0 164px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.route-result-screen .rcard__wm {
+  width: 92px;
+  height: 92px;
+
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  opacity: .13;
+  pointer-events: none;
+}
+
+.route-result-screen .rcard__head,
+.route-result-screen .rcard__time,
+.route-result-screen .rcard__note {
+  position: relative;
+  z-index: 1;
+}
+
+.route-result-screen .rcard__note .i {
+  width: 14px;
+  height: 14px;
+}
+
+/* 진행 막대 */
+.route-result-screen .rbar {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.route-result-screen .rbar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--green-600);
+  transition: left .12s ease;
+}

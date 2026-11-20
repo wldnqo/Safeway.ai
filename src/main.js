@@ -20,7 +20,7 @@ const app = document.querySelector('#app');
 
 const state = {
   // 현재 화면
-  screen: 'onboarding',
+  screen: 'navigation',
 
   // 출발지
   startLocation: {
@@ -163,38 +163,77 @@ async function getMockRoutes() {
 // 7. AI 경로 탐색 요청
 // ===================================
 
-async function searchRoutes() {
+async function searchRoutes(options = {}) {
+  const isReroute = options.reroute === true;
+
+  // 목적지가 없는 경우
   if (!state.destination) {
-    alert('목적지를 선택해 주세요.');
+
+    if (isReroute) {
+      // 05번 단독 테스트 시에는
+      // 목적지가 없는 상태일 수 있음.
+      // 불필요한 팝업 없이 목적지 화면으로 이동.
+      navigate('destination');
+    } else {
+      alert('목적지를 선택해 주세요.');
+    }
+
     return;
   }
 
+  // 재탐색 전 선택한 경로 저장
+  const previousRouteId = state.selectedRouteId;
+
   const currentRequestId = ++state.requestId;
 
+  // AI 분석 화면
   state.screen = 'loading';
   render();
 
   try {
-    // 추후 실제 Python 서버 API 호출로 변경
+
+    // 현재는 시연용 데이터 사용
+    // 실제 서비스에서는 백엔드 API 호출로 변경
     const routes = await getMockRoutes();
 
-    // 사용자가 로딩을 취소했다면 결과 무시
+    // 요청이 취소되었다면 결과 무시
     if (currentRequestId !== state.requestId) {
       return;
     }
 
     state.routes = routes;
-    state.selectedRouteId = 'recommended';
 
-    navigate('routeResult');
+    // 재탐색이라면 기존 경로 종류 유지
+    if (
+      isReroute &&
+      routes.some(route => route.id === previousRouteId)
+    ) {
+      state.selectedRouteId = previousRouteId;
+    } else {
+      state.selectedRouteId = 'recommended';
+    }
+
+    // 최초 탐색과 재탐색 화면 구분
+    if (isReroute) {
+      navigate('navigation');
+    } else {
+      navigate('routeResult');
+    }
 
   } catch (error) {
+
     if (currentRequestId !== state.requestId) {
       return;
     }
 
     console.error('경로 탐색 실패:', error);
-    navigate('destination');
+
+    if (isReroute) {
+      navigate('navigation');
+    } else {
+      navigate('destination');
+    }
+
     alert('경로를 탐색하지 못했습니다.');
   }
 }
@@ -294,7 +333,7 @@ app.addEventListener('click', (event) => {
 
     // 경로 재탐색
     case 'reroute':
-      searchRoutes();
+      searchRoutes({ reroute: true });
       break;
 
     // 목적지 도착
@@ -311,6 +350,33 @@ app.addEventListener('click', (event) => {
 
       navigate('onboarding');
       break;
+    // 시연용 SVG 지도 확대·축소
+    case 'zoom-in':
+    case 'zoom-out': {
+      const svg = app.querySelector('.route-map-svg');
+
+      if (!svg) break;
+
+      const currentZoom = Number(svg.dataset.zoom || 1);
+      const change = action === 'zoom-in' ? 0.2 : -0.2;
+
+      const nextZoom = Math.max(
+        1,
+        Math.min(2, currentZoom + change)
+      );
+
+      svg.dataset.zoom = String(nextZoom);
+      svg.style.transform = `scale(${nextZoom})`;
+
+      break;
+    }
+
+    // 길 안내 종료 → 경로 선택 화면으로 복귀
+    case 'end-navigation':
+      navigate('routeResult');
+      break;
+
+
   }
 });
 
@@ -323,6 +389,44 @@ app.addEventListener('input', (event) => {
     state.searchQuery = event.target.value;
   }
 });
+
+
+// ===================================
+// 경로 카드 가로 스크롤 진행 막대
+// ===================================
+
+app.addEventListener('scroll', (event) => {
+  const slider = event.target;
+
+  if (
+    !(slider instanceof Element) ||
+    !slider.matches('[data-route-slider]')
+  ) {
+    return;
+  }
+
+  const thumb = app.querySelector('.rbar__thumb');
+
+  if (!thumb) return;
+
+  const visibleRatio = Math.min(
+    1,
+    slider.clientWidth / slider.scrollWidth
+  );
+
+  const maxScroll = slider.scrollWidth - slider.clientWidth;
+
+  const progress = maxScroll > 0
+    ? slider.scrollLeft / maxScroll
+    : 0;
+
+  const thumbWidth = visibleRatio * 100;
+
+  thumb.style.width = `${thumbWidth}%`;
+  thumb.style.left = `${progress * (100 - thumbWidth)}%`;
+
+}, true);
+
 
 // ===================================
 // 10. 앱 최초 실행
