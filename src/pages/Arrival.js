@@ -19,7 +19,7 @@ function getArrivalRoute(state) {
     return selectedRoute;
   }
 
-  // 선택 경로가 없다면 추천 경로 확인
+  // 선택한 경로가 없으면 추천 경로 확인
   const recommendedRoute = routes.find(
     route => route.id === 'recommended'
   );
@@ -43,7 +43,9 @@ function getArrivalRoute(state) {
 // =========================================================
 
 function formatDuration(value) {
-  if (value == null || value === '') return '--';
+  if (value == null || value === '') {
+    return '--';
+  }
 
   const minutes = Number(value);
 
@@ -55,7 +57,9 @@ function formatDuration(value) {
 }
 
 function formatDistance(value) {
-  if (value == null || value === '') return '--';
+  if (value == null || value === '') {
+    return '--';
+  }
 
   const meters = Number(value);
 
@@ -71,7 +75,9 @@ function formatDistance(value) {
 }
 
 function formatSafetyScore(value) {
-  if (value == null || value === '') return '--';
+  if (value == null || value === '') {
+    return '--';
+  }
 
   const score = Number(value);
 
@@ -129,7 +135,6 @@ function renderHomeIcon() {
 // =========================================================
 
 export function renderArrival(state) {
-
   const route = getArrivalRoute(state);
 
   const duration = formatDuration(
@@ -149,7 +154,10 @@ export function renderArrival(state) {
       class="screen screen--white arrival-screen"
     >
 
-      <!-- 상단 상태바 -->
+      <!-- =================================
+           1. 상단 상태바
+      ================================== -->
+
       <div
         class="statusbar"
         aria-hidden="true"
@@ -161,15 +169,15 @@ export function renderArrival(state) {
         </span>
       </div>
 
-      <!-- ===================================
-           중앙 콘텐츠 영역
-      ==================================== -->
+      <!-- =================================
+           2. 중앙 콘텐츠
+      ================================== -->
 
       <main class="arrival-body">
 
         <div class="arrival-content">
 
-          <!-- 완료 체크 표시 -->
+          <!-- 완료 체크 아이콘 -->
           <div
             class="success"
             role="img"
@@ -193,7 +201,7 @@ export function renderArrival(state) {
           </p>
 
           <!-- =================================
-               이동 결과 요약
+               3. 이동 결과 요약
           ================================== -->
 
           <div class="summary">
@@ -232,7 +240,8 @@ export function renderArrival(state) {
               </div>
 
               <div
-                class="summary__value summary__value--safe"
+                class="summary__value
+                       summary__value--safe"
               >
                 ${safetyScore}
               </div>
@@ -245,25 +254,33 @@ export function renderArrival(state) {
 
       </main>
 
-      <!-- ===================================
-           하단 홈 버튼
-      ==================================== -->
+      <!-- =================================
+           4. 하단 홈 버튼
 
-      <div class="cta arrival-cta">
+           공통 cta / btn 클래스를
+           사용하지 않음
+      ================================== -->
+
+      <footer class="arrival-footer">
 
         <button
           type="button"
-          class="btn btn--primary arrival-home-btn"
+          class="arrival-home-btn"
           data-action="home"
         >
+
           ${renderHomeIcon()}
 
           <span>홈으로 가기</span>
+
         </button>
 
-      </div>
+      </footer>
 
-      <!-- 하단 홈 인디케이터 -->
+      <!-- =================================
+           5. 홈 인디케이터
+      ================================== -->
+
       <div
         class="home-indicator"
         aria-hidden="true"
