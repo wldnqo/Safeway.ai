@@ -1,0 +1,362 @@
+
+/* =========================================================
+   05 Navigation — 길 안내 화면
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. 화면 레이아웃
+   --------------------------------------------------------- */
+
+.navigation-screen {
+  margin-inline: auto;
+}
+
+.navigation-screen .nav-body {
+  gap: var(--s-3);
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------
+   2. 상단 방향 안내
+   --------------------------------------------------------- */
+
+.turn {
+  height: 96px;
+  border-radius: var(--r-xl);
+  background: var(--green-600);
+  color: #FFFFFF;
+
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+
+  padding: 0 var(--s-5);
+
+  box-shadow: none;
+  flex: none;
+}
+
+.turn__icon {
+  width: 56px;
+  height: 56px;
+
+  border-radius: var(--r-lg);
+  background: rgba(255,255,255,.16);
+
+  display: grid;
+  place-items: center;
+
+  flex: none;
+}
+
+.turn__icon .i {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.6;
+}
+
+.nav-turn-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.turn__main {
+  font: 800 26px/34px var(--font);
+  letter-spacing: var(--tracking-tight);
+}
+
+.turn__sub {
+  font: 600 15px/20px var(--font);
+  opacity: .86;
+}
+
+/* ---------------------------------------------------------
+   3. 지도 영역
+   --------------------------------------------------------- */
+
+.navigation-screen .nav-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+
+  overflow: hidden;
+  border-radius: var(--r-xl);
+
+  background: #FFFFFF;
+}
+
+/* SVG 지도 */
+.navigation-screen .nav-map-svg {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  transform-origin: center center;
+
+  touch-action: none;
+
+  cursor: grab;
+
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 지도 이동 중 */
+.navigation-screen .nav-map-svg.is-panning {
+  cursor: grabbing;
+}
+
+/* 시설물 아이콘 */
+.navigation-screen .nav-map-facility {
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------
+   4. 재탐색 버튼
+   --------------------------------------------------------- */
+
+.map-chip {
+  position: absolute;
+  top: var(--s-3);
+  left: var(--s-3);
+
+  height: 32px;
+  padding: 0 12px 0 10px;
+
+  border-radius: var(--r-full);
+
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--shadow-2);
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  font: var(--t-caption);
+  color: var(--green-700);
+}
+
+/* 아이콘 모양 및 크기 */
+.navigation-screen .nav-map-chip .i {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.2;
+  flex: none;
+}
+
+.navigation-screen .nav-map-chip {
+  z-index: 5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------
+   5. 지도 오른쪽 기능 버튼
+   --------------------------------------------------------- */
+
+.map-fab {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+
+  z-index: 5;
+}
+
+.fab {
+  width: 44px;
+  height: 44px;
+
+  border-radius: var(--r-md);
+  background: var(--surface);
+
+  box-shadow: var(--shadow-2);
+
+  display: grid;
+  place-items: center;
+
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.fab .i {
+  width: 22px;
+  height: 22px;
+}
+
+/* SOS */
+.fab--sos {
+  background: var(--sos-500);
+  color: #FFFFFF;
+
+  font: 800 12px/1 var(--font);
+  letter-spacing: .04em;
+
+  text-decoration: none;
+}
+
+/* ---------------------------------------------------------
+   6. 지도 확대 / 축소
+   --------------------------------------------------------- */
+
+.navigation-screen .nav-zoom {
+  position: absolute;
+
+  left: var(--s-3);
+  bottom: 104px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  z-index: 5;
+}
+
+.navigation-screen .nav-zoom .fab {
+  width: 36px;
+  height: 36px;
+}
+
+.navigation-screen .nav-zoom .i {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------------------------------------------------------
+   7. 남은 거리 / 예상 소요 / 안전 점수
+   --------------------------------------------------------- */
+
+.nav-stats {
+  position: absolute;
+
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: var(--s-3);
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+
+  padding: var(--s-3) 0;
+
+  border-radius: var(--r-lg);
+  background: var(--surface);
+
+  box-shadow: var(--shadow-2);
+  z-index: 5;
+}
+
+.nav-stat {
+  text-align: center;
+}
+
+.nav-stat + .nav-stat {
+  border-left: 1px solid var(--border);
+}
+
+.nav-stat__label {
+  font: 500 12px/16px var(--font);
+  color: var(--text-muted);
+}
+
+.nav-stat__value {
+  font: 800 20px/28px var(--font);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-strong);
+}
+
+.nav-stat__value--safe {
+  color: var(--green-600);
+}
+
+/* ---------------------------------------------------------
+   8. 위험 구간 알림 — 빨간색
+   --------------------------------------------------------- */
+
+.alert {
+  flex: none;
+
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+
+  padding: 14px var(--s-4);
+
+  border-radius: var(--r-xl);
+
+  background: var(--warn-50);
+  border: 0;
+
+  box-shadow:
+    inset 0 0 0 1px var(--warn-100);
+}
+
+.navigation-screen .nav-alert {
+  min-height: 76px;
+
+  /* 위험 구간 전용 배경 */
+  background: #FFF1F0;
+
+  box-shadow:
+    inset 0 0 0 1px #FFDAD6;
+}
+
+/* 수정 3. 위험 구간 아이콘 빨간색 */
+.navigation-screen .alert__icon {
+  width: 44px;
+  height: 44px;
+
+  border-radius: var(--r-md);
+
+  background: #E03A3A;
+  color: #FFFFFF;
+
+  display: grid;
+  place-items: center;
+
+  flex: none;
+}
+
+.navigation-screen .alert__icon .i {
+  width: 25px;
+  height: 25px;
+}
+
+.nav-alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.navigation-screen .alert__title {
+  font: 800 17px/24px var(--font);
+  color: #A82A2A;
+}
+
+.navigation-screen .alert__desc {
+  font: 500 12px/20px var(--font);
+  color: #A82A2A;
+  opacity: .85;
+}
+
+.navigation-screen .alert .icon-btn {
+  margin-left: auto;
+
+  width: 32px;
+  height: 32px;
+
+  color: #A82A2A;
+}
+
+/* ---------------------------------------------------------
+   9. 하단 안내 종료 버튼
+   --------------------------------------------------------- */
+
+/* 글씨만 표시되므로 아이콘 관련 규칙 불필요 */
+
+.navigation-screen .cta .btn {
+  gap: 0;
+}

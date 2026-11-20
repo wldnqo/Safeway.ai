@@ -1,296 +1,216 @@
+/* =========================================================
+   AI 안심 귀가 — Design Tokens & Components
+   ---------------------------------------------------------
+   1. 토큰 (색상 · 타이포 · 간격 · 반경 · 그림자)
+   2. 레이아웃 (화면 · 상단바 · 본문 · 하단 CTA)
+   3. 공통 컴포넌트 (버튼 · 카드 · 배지 · 입력 · 리스트)
+   4. 화면별 스타일 (01 ~ 06)
+   ========================================================= */
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('fonts/PretendardVariable.woff2') format('woff2-variations');
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------- */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* Brand — Green (기존 #6CBE45 / #3E9B35 / #2E6B23 계열 정리) */
+  --green-50:  #F1F8EC;
+  --green-100: #DFF0D4;
+  --green-200: #C1E5B0;
+  --green-300: #A5DB8A;
+  --green-500: #6CBE45;
+  --green-600: #3E9B35;
+  --green-700: #2E7A27;
+  --green-800: #245E1F;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* Warning / Danger (기존 #B4441F 계열) */
+  --warn-50:  #FDF1EC;
+  --warn-100: #FBE2D7;
+  --warn-400: #E8834F;
+  --warn-600: #C2501F;
+  --warn-700: #9A3C17;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
+  --sos-500: #E03A3A;
+
+  /* Route points */
+  --start-500: #2B6CB0;
+  --end-500:   #E03A3A;
+
+  /* Neutral */
+  --gray-0:   #FFFFFF;
+  --gray-50:  #F6F7F5;
+  --gray-100: #EEF0EC;
+  --gray-200: #E2E5DF;
+  --gray-300: #C9CEC6;
+  --gray-500: #858C84;
+  --gray-700: #4A514A;
+  --gray-900: #1B1F1B;
+
+  /* Semantic */
+  --bg:            var(--gray-50);
+  --surface:       var(--gray-0);
+  --border:        var(--gray-200);
+  --text-strong:   var(--gray-900);
+  --text:          var(--gray-700);
+  --text-muted:    var(--gray-500);
+  --primary:       var(--green-600);
+  --primary-press: var(--green-700);
+  --on-primary:    #FFFFFF;
+
+  /* Typography — 6단계 스케일 (모두 Pretendard) */
+  --font: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --t-display:  800 30px/40px var(--font);
+  --t-title:    700 20px/28px var(--font);
+  --t-headline: 700 17px/24px var(--font);
+  --t-body:     500 16px/24px var(--font);
+  --t-label:    600 14px/20px var(--font);
+  --t-caption:  600 12px/16px var(--font);
+  --tracking-tight: -0.02em;
+
+  /* Spacing — 4pt grid */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+
+  /* Radius */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-full: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(27, 31, 27, .04), 0 2px 8px rgba(27, 31, 27, .05);
+  --shadow-2: 0 4px 12px rgba(27, 31, 27, .08), 0 1px 3px rgba(27, 31, 27, .06);
+  --shadow-cta: 0 6px 16px rgba(62, 155, 53, .28);
+
+  /* Layout constants — 모든 화면 공통 */
+  --screen-w: 402px;
+  --screen-h: 874px;
+  --status-h: 54px;      /* 상태바 */
+  --appbar-h: 56px;      /* 상단바 */
+  --gutter:   20px;      /* 좌우 여백 */
+  --cta-h:    56px;      /* 하단 버튼 높이 */
+  --cta-bottom: 34px;    /* 홈 인디케이터 위 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2;
+        stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i--sm { width: 18px; height: 18px; }
+svg.i--xs { width: 14px; height: 14px; stroke-width: 2.4; }
+
+/* ---------------------------------------------------------
+   2. LAYOUT
+   --------------------------------------------------------- */
+.screen {
+  position: relative;
+  width: var(--screen-w);
+  height: var(--screen-h);
+  overflow: hidden;
   background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  font: var(--t-body);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+}
+.screen--white { background: var(--surface); }
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+.statusbar {
+  position: absolute; inset: 0 0 auto 0; height: var(--status-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 32px 0 36px;
+  font: 600 16px/1 var(--font); color: var(--text-strong);
+}
+.statusbar__icons { display: flex; gap: 6px; align-items: center; }
+
+.home-indicator {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: 134px; height: 5px; border-radius: var(--r-full); background: var(--gray-900);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+.appbar {
+  position: absolute; top: var(--status-h); left: 0; right: 0; height: var(--appbar-h);
+  display: flex; align-items: center; gap: var(--s-1);
+  padding: 0 var(--s-3);
+}
+.appbar__title { font: var(--t-title); letter-spacing: var(--tracking-tight); color: var(--text-strong); }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: var(--r-md);
+  display: grid; place-items: center; color: var(--text-strong);
 }
 
-body {
-  margin: 0;
+/* 본문: 상단바 아래 ~ CTA 위 */
+.body {
+  position: absolute;
+  top: calc(var(--status-h) + var(--appbar-h));
+  bottom: calc(var(--cta-bottom) + var(--cta-h) + var(--s-4));
+  left: var(--gutter); right: var(--gutter);
+  display: flex; flex-direction: column; gap: var(--s-4);
+}
+.body--no-appbar { top: calc(var(--status-h) + var(--s-2)); }
+.body--center { align-items: center; justify-content: center; text-align: center; }
+
+/* 하단 CTA: 6개 화면 모두 같은 위치·크기 */
+.cta {
+  position: absolute;
+  left: var(--gutter); right: var(--gutter);
+  bottom: var(--cta-bottom);
+  height: var(--cta-h);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* ---------------------------------------------------------
+   3. COMPONENTS
+   --------------------------------------------------------- */
+.btn {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
+  border-radius: var(--r-lg);
+  font: 700 17px/24px var(--font); letter-spacing: -0.01em;
+}
+.btn--primary   { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-cta); }
+.btn--secondary { 
+  background: var(--surface); 
+  color: var(--text-strong); 
+  border: 0; 
+  box-shadow: var(--shadow-1);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+.card {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-1);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.badge {
+  display: inline-flex; align-items: center; gap: 2px;
+  height: 22px; padding: 0 8px; border-radius: var(--r-full);
+  font: 700 12px/16px var(--font);
+}
+.badge--safe { background: var(--green-600); color: #fff; }
+.badge--warn { background: var(--warn-100); color: var(--warn-700); }
+
+.section-label {
+  font: var(--t-caption); color: var(--text-muted); letter-spacing: .02em;
+  padding: 0 var(--s-1);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
 
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.hero {
+/* 공통 지도 컨테이너 */
+.map {
   position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+  flex: 1;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  border: 0;
+  box-shadow: var(--shadow-1);
+  background: #EDEFE9;
 }
-
-#app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-#center {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
-}
-
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
-}
-
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
-}
-
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
-  position: relative;
-  width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+/* 지도 내부 SVG */
+.map > svg { position: absolute; 
+  inset: 0; 
+  width: 100%; 
+  height: 100%; 
 }
