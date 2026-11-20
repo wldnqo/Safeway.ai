@@ -163,38 +163,77 @@ async function getMockRoutes() {
 // 7. AI 경로 탐색 요청
 // ===================================
 
-async function searchRoutes() {
+async function searchRoutes(options = {}) {
+  const isReroute = options.reroute === true;
+
+  // 목적지가 없는 경우
   if (!state.destination) {
-    alert('목적지를 선택해 주세요.');
+
+    if (isReroute) {
+      // 05번 단독 테스트 시에는
+      // 목적지가 없는 상태일 수 있음.
+      // 불필요한 팝업 없이 목적지 화면으로 이동.
+      navigate('destination');
+    } else {
+      alert('목적지를 선택해 주세요.');
+    }
+
     return;
   }
 
+  // 재탐색 전 선택한 경로 저장
+  const previousRouteId = state.selectedRouteId;
+
   const currentRequestId = ++state.requestId;
 
+  // AI 분석 화면
   state.screen = 'loading';
   render();
 
   try {
-    // 추후 실제 Python 서버 API 호출로 변경
+
+    // 현재는 시연용 데이터 사용
+    // 실제 서비스에서는 백엔드 API 호출로 변경
     const routes = await getMockRoutes();
 
-    // 사용자가 로딩을 취소했다면 결과 무시
+    // 요청이 취소되었다면 결과 무시
     if (currentRequestId !== state.requestId) {
       return;
     }
 
     state.routes = routes;
-    state.selectedRouteId = 'recommended';
 
-    navigate('routeResult');
+    // 재탐색이라면 기존 경로 종류 유지
+    if (
+      isReroute &&
+      routes.some(route => route.id === previousRouteId)
+    ) {
+      state.selectedRouteId = previousRouteId;
+    } else {
+      state.selectedRouteId = 'recommended';
+    }
+
+    // 최초 탐색과 재탐색 화면 구분
+    if (isReroute) {
+      navigate('navigation');
+    } else {
+      navigate('routeResult');
+    }
 
   } catch (error) {
+
     if (currentRequestId !== state.requestId) {
       return;
     }
 
     console.error('경로 탐색 실패:', error);
-    navigate('destination');
+
+    if (isReroute) {
+      navigate('navigation');
+    } else {
+      navigate('destination');
+    }
+
     alert('경로를 탐색하지 못했습니다.');
   }
 }
@@ -294,7 +333,7 @@ app.addEventListener('click', (event) => {
 
     // 경로 재탐색
     case 'reroute':
-      searchRoutes();
+      searchRoutes({ reroute: true });
       break;
 
     // 목적지 도착
