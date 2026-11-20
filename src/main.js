@@ -332,6 +332,12 @@ app.addEventListener('click', (event) => {
       break;
     }
 
+    // 길 안내 종료 → 경로 선택 화면으로 복귀
+    case 'end-navigation':
+      navigate('routeResult');
+      break;
+
+
   }
 });
 
